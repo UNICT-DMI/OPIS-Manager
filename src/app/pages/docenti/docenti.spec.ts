@@ -39,7 +39,8 @@ describe('DocentiPageComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([]),
+        // clicking a teacher follows its routerLink
+        provideRouter([{ path: 'docenti/:id', children: [] }]),
         { provide: AnalyticsService, useValue: { trackEvent } },
         { provide: ActivatedRoute, useValue: { queryParamMap } },
       ],
