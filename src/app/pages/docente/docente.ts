@@ -1,3 +1,4 @@
+import { DocenteAvatar } from '@shared-ui/docente-avatar/docente-avatar';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -24,7 +25,7 @@ interface InsegnamentiPerAnno {
 
 @Component({
   selector: 'opis-docente',
-  imports: [RouterLink, Loader, IconComponent, Graph],
+  imports: [DocenteAvatar, RouterLink, Loader, IconComponent, Graph],
   templateUrl: './docente.html',
   styleUrl: './docente.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -146,7 +147,6 @@ export class DocentePageComponent {
     const cause = error?.cause ?? error;
     return cause instanceof HttpErrorResponse && cause.status === 404;
   });
-
 
   /** Insegnamenti grouped by academic year, keeping the API order (newest first). */
   protected readonly byYear = computed<InsegnamentiPerAnno[]>(() => {

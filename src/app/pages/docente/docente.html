@@ -17,6 +17,7 @@
     </p>
   } @else if (docente.value(); as info) {
     <header class="docente-header">
+      <opis-docente-avatar [nome]="info.nome" [foto]="info.foto" size="6rem" />
       <h2>{{ info.nome }}</h2>
     </header>
 

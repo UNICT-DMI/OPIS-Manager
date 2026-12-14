@@ -37,10 +37,13 @@
             [routerLink]="['/docenti', docente.id]"
             (click)="trackSelection(docente)"
           >
-            <span class="docenti-item-name">{{ docente.nome }}</span>
-            <span class="docenti-item-info">
-              {{ yearRange(docente) }} · {{ docente.n_insegnamenti }}
-              {{ docente.n_insegnamenti === 1 ? 'insegnamento' : 'insegnamenti' }}
+            <opis-docente-avatar [nome]="docente.nome" [foto]="docente.foto" size="2.75rem" />
+            <span class="docenti-item-text">
+              <span class="docenti-item-name">{{ docente.nome }}</span>
+              <span class="docenti-item-info">
+                {{ yearRange(docente) }} · {{ docente.n_insegnamenti }}
+                {{ docente.n_insegnamenti === 1 ? 'insegnamento' : 'insegnamenti' }}
+              </span>
             </span>
           </a>
         </li>

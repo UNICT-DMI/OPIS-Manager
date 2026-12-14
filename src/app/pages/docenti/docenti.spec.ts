@@ -75,6 +75,9 @@ describe('DocentiPageComponent', () => {
     const info = fixture.nativeElement.querySelector('.docenti-item-info').textContent;
     expect(info).toContain('dal 2018/2019 al 2024/2025');
     expect(info).toContain('18');
+    const avatars = fixture.nativeElement.querySelectorAll('.docenti-item opis-docente-avatar');
+    expect(avatars[0].querySelector('img').alt).toBe('Foto di Allegra Dario');
+    expect(avatars[1].textContent.trim()).toBe('AS');
     expect(fixture.nativeElement.querySelector('.docenti-count').textContent).toContain(
       '3 docenti',
     );

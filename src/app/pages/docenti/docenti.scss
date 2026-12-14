@@ -63,8 +63,8 @@
 
 .docenti-item {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 0.75rem;
   padding: 0.8rem 1rem;
   border: 1px solid var(--color-secondary);
   border-top-right-radius: 1.2rem;
@@ -112,4 +112,11 @@
     background: var(--color-primary);
     color: var(--color-text-inverse);
   }
+}
+
+.docenti-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
 }

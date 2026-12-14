@@ -107,14 +107,16 @@ describe('FormulaComponent', () => {
 
   it('[FORMULA]: groupsError reports a single invalid group', () => {
     fixture.detectChanges();
-    httpMock.expectOne(BASE_URL).flush([
-      makeQuestion(1, OpisGroup.Group1),
-      makeQuestion(2, OpisGroup.Group1),
-      makeQuestion(4, OpisGroup.Group2, 0.3),
-      makeQuestion(5, OpisGroup.Group2, 0.3),
-      makeQuestion(3, OpisGroup.Group3),
-      makeQuestion(6, OpisGroup.Group3),
-    ]);
+    httpMock
+      .expectOne(BASE_URL)
+      .flush([
+        makeQuestion(1, OpisGroup.Group1),
+        makeQuestion(2, OpisGroup.Group1),
+        makeQuestion(4, OpisGroup.Group2, 0.3),
+        makeQuestion(5, OpisGroup.Group2, 0.3),
+        makeQuestion(3, OpisGroup.Group3),
+        makeQuestion(6, OpisGroup.Group3),
+      ]);
 
     expect(component['groupsValid']()).toBe(false);
     expect(component['groupsError']()).toBe('La somma V2 è diversa da 1');
@@ -122,12 +124,14 @@ describe('FormulaComponent', () => {
 
   it('[FORMULA]: groupsError lists multiple invalid groups', () => {
     fixture.detectChanges();
-    httpMock.expectOne(BASE_URL).flush([
-      makeQuestion(1, OpisGroup.Group1, 0.2),
-      makeQuestion(4, OpisGroup.Group2, 0.2),
-      makeQuestion(3, OpisGroup.Group3),
-      makeQuestion(6, OpisGroup.Group3),
-    ]);
+    httpMock
+      .expectOne(BASE_URL)
+      .flush([
+        makeQuestion(1, OpisGroup.Group1, 0.2),
+        makeQuestion(4, OpisGroup.Group2, 0.2),
+        makeQuestion(3, OpisGroup.Group3),
+        makeQuestion(6, OpisGroup.Group3),
+      ]);
 
     expect(component['groupsError']()).toBe('Le somme V1, V2 sono diverse da 1');
   });

@@ -7,6 +7,8 @@ export interface Docente {
   varianti: string[];
   anni: string[];
   n_insegnamenti: number;
+  /** Official photo on the department website, hotlinked; null when none was found. */
+  foto: string | null;
 }
 
 export interface DocenteInsegnamento extends Omit<Teaching, 'schedeopis' | 'tipo' | 'assegn'> {
@@ -30,5 +32,6 @@ export interface DocenteDetail {
   id: string;
   nome: string;
   varianti: string[];
+  foto: string | null;
   insegnamenti: DocenteInsegnamento[];
 }

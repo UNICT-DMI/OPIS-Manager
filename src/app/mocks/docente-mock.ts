@@ -7,6 +7,7 @@ export const exampleDocenti: Docente[] = [
     varianti: ['ALLEGRA DARIO', 'DARIO ALLEGRA'],
     anni: ['2018/2019', '2024/2025'],
     n_insegnamenti: 18,
+    foto: 'https://web.dmi.unict.it/foto_docenti/115.png',
   },
   {
     id: 'allegra-stefania',
@@ -14,6 +15,7 @@ export const exampleDocenti: Docente[] = [
     varianti: ['ALLEGRA STEFANIA'],
     anni: ['2024/2025'],
     n_insegnamenti: 1,
+    foto: null,
   },
   {
     id: 'damico-fabio',
@@ -21,6 +23,7 @@ export const exampleDocenti: Docente[] = [
     varianti: ["D'AMICO FABIO"],
     anni: ['2016/2017', '2017/2018'],
     n_insegnamenti: 2,
+    foto: null,
   },
 ];
 
@@ -50,6 +53,7 @@ export const exampleDocenteDetail: DocenteDetail = {
   id: 'allegra-dario',
   nome: 'Allegra Dario',
   varianti: ['ALLEGRA DARIO', 'DARIO ALLEGRA'],
+  foto: 'https://web.dmi.unict.it/foto_docenti/115.png',
   insegnamenti: [
     {
       ...baseInsegnamento,

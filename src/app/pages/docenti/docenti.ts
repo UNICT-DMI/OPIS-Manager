@@ -1,3 +1,4 @@
+import { DocenteAvatar } from '@shared-ui/docente-avatar/docente-avatar';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ const PAGE_SIZE = 60;
 
 @Component({
   selector: 'opis-docenti',
-  imports: [RouterLink, Loader],
+  imports: [DocenteAvatar, RouterLink, Loader],
   templateUrl: './docenti.html',
   styleUrl: './docenti.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

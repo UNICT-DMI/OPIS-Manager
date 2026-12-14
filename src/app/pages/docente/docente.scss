@@ -16,6 +16,9 @@
 }
 
 .docente-header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
   margin-bottom: 2rem;
 
   h2 {

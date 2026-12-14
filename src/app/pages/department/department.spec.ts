@@ -284,7 +284,13 @@ describe('DepartmentPageComponent route handling', () => {
     status: () => string;
   };
   type BuildSetupResult = {
-    cdsListResource: { isLoading: () => boolean; hasValue: () => boolean; value: WritableSignal<CDS[]>; error: () => null; status: () => string };
+    cdsListResource: {
+      isLoading: () => boolean;
+      hasValue: () => boolean;
+      value: WritableSignal<CDS[]>;
+      error: () => null;
+      status: () => string;
+    };
     infoCdsResource: MockSimpleResource;
     mockDepartmentsService: {
       getCdsDepartment: ReturnType<typeof vi.fn>;
@@ -292,8 +298,19 @@ describe('DepartmentPageComponent route handling', () => {
       currentDepartment: WritableSignal<Department | null>;
       selectedYear: WritableSignal<string>;
     };
-    mockCdsService: { cdsSelected: WritableSignal<CDS>; getInfoCds: MockSimpleResource; isLoading: WritableSignal<boolean> };
-    mockGraphService: { graphKeySelected: WritableSignal<string>; graphBtns: WritableSignal<never[]>; manageGraphSelection: ReturnType<typeof vi.fn>; selectedYear: WritableSignal<string | null>; selectedVIndex: WritableSignal<number>; teachingSearch: WritableSignal<string> };
+    mockCdsService: {
+      cdsSelected: WritableSignal<CDS>;
+      getInfoCds: MockSimpleResource;
+      isLoading: WritableSignal<boolean>;
+    };
+    mockGraphService: {
+      graphKeySelected: WritableSignal<string>;
+      graphBtns: WritableSignal<never[]>;
+      manageGraphSelection: ReturnType<typeof vi.fn>;
+      selectedYear: WritableSignal<string | null>;
+      selectedVIndex: WritableSignal<number>;
+      teachingSearch: WritableSignal<string>;
+    };
     mockQuestionService: { loadQuestionsWeights: ReturnType<typeof vi.fn> };
     mockTeachingService: { selectedTeaching: WritableSignal<Teaching | null> };
     mockRouter: { navigate: ReturnType<typeof vi.fn> };
@@ -305,7 +322,10 @@ describe('DepartmentPageComponent route handling', () => {
     };
   };
 
-  const buildSetup = (queryParams: Record<string, string>, cdsListValue: CDS[] = []): BuildSetupResult => {
+  const buildSetup = (
+    queryParams: Record<string, string>,
+    cdsListValue: CDS[] = [],
+  ): BuildSetupResult => {
     const cdsListResource = {
       isLoading: (): boolean => false,
       hasValue: (): boolean => true,
@@ -348,7 +368,8 @@ describe('DepartmentPageComponent route handling', () => {
     const mockRoute = {
       snapshot: {
         paramMap: {
-          get: (key: string): string | null => (key === 'depsName' ? 'matematica_e_informatica' : null),
+          get: (key: string): string | null =>
+            key === 'depsName' ? 'matematica_e_informatica' : null,
         },
         queryParamMap: { get: (key: string): string | null => queryParams[key] ?? null },
       },
@@ -369,7 +390,9 @@ describe('DepartmentPageComponent route handling', () => {
     };
   };
 
-  const createFixture = (deps: ReturnType<typeof buildSetup>): Promise<ComponentFixture<DepartmentPageComponent>> =>
+  const createFixture = (
+    deps: ReturnType<typeof buildSetup>,
+  ): Promise<ComponentFixture<DepartmentPageComponent>> =>
     TestBed.configureTestingModule({
       imports: [DepartmentPageComponent],
       providers: [
@@ -455,7 +478,9 @@ describe('DepartmentPageComponent route handling', () => {
     await fixture.whenStable();
 
     expect(deps.mockRouter.navigate).toHaveBeenCalled();
-    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as
+      | [unknown, { queryParams: Record<string, unknown> }]
+      | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({ cds: null, view: null });
   });
 
@@ -469,7 +494,9 @@ describe('DepartmentPageComponent route handling', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as
+      | [unknown, { queryParams: Record<string, unknown> }]
+      | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({
       cds: String(exampleCDS.id),
       view: 'cds_general',
@@ -489,7 +516,9 @@ describe('DepartmentPageComponent route handling', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as
+      | [unknown, { queryParams: Record<string, unknown> }]
+      | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({
       year: '2023/2024',
       search: 'algebra',
@@ -508,7 +537,9 @@ describe('DepartmentPageComponent route handling', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as
+      | [unknown, { queryParams: Record<string, unknown> }]
+      | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({ teaching: '7' });
   });
 
@@ -523,7 +554,9 @@ describe('DepartmentPageComponent route handling', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as
+      | [unknown, { queryParams: Record<string, unknown> }]
+      | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({ teaching: '99' });
   });
 
@@ -544,7 +577,11 @@ describe('DepartmentPageComponent route handling', () => {
   const slugParamsOf = (
     deps: ReturnType<typeof buildSetup>,
   ): { slug: string; year: string } | undefined =>
-    (deps.mockDepartmentsService.getDepartmentBySlug.mock.calls[0] as unknown as [() => { slug: string; year: string }])[0]();
+    (
+      deps.mockDepartmentsService.getDepartmentBySlug.mock.calls[0] as unknown as [
+        () => { slug: string; year: string },
+      ]
+    )[0]();
 
   it('[DEPARTMENT-ROUTE]: should resolve the department from the slug and the aa param', async () => {
     const deps = buildSetup({ aa: '2023/2024' });
@@ -553,7 +590,7 @@ describe('DepartmentPageComponent route handling', () => {
     expect(deps.mockDepartmentsService.selectedYear()).toBe('2023/2024');
   });
 
-  it('[DEPARTMENT-ROUTE]: should use the latest year, not the tab\'s last year, when aa is missing', async () => {
+  it("[DEPARTMENT-ROUTE]: should use the latest year, not the tab's last year, when aa is missing", async () => {
     const deps = buildSetup({});
     deps.mockDepartmentsService.selectedYear.set('2022/2023');
     await createFixture(deps);
@@ -570,10 +607,9 @@ describe('DepartmentPageComponent route handling', () => {
   });
 
   it('[DEPARTMENT-ROUTE]: should restore cds, view and year from a deep link', async () => {
-    const deps = buildSetup(
-      { cds: String(exampleCDS.id), view: 'cds_year', year: '2024/2025' },
-      [exampleCDS],
-    );
+    const deps = buildSetup({ cds: String(exampleCDS.id), view: 'cds_year', year: '2024/2025' }, [
+      exampleCDS,
+    ]);
     const fixture = await createFixture(deps);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -581,7 +617,9 @@ describe('DepartmentPageComponent route handling', () => {
     expect(deps.mockCdsService.cdsSelected().id).toBe(exampleCDS.id);
     expect(deps.mockGraphService.graphKeySelected()).toBe('cds_year');
     expect(deps.mockGraphService.selectedYear()).toBe('2024/2025');
-    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as
+      | [unknown, { queryParams: Record<string, unknown> }]
+      | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({
       aa: LATEST_YEAR,
       cds: String(exampleCDS.id),
@@ -596,7 +634,9 @@ describe('DepartmentPageComponent route handling', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as
+      | [unknown, { queryParams: Record<string, unknown> }]
+      | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({ aa: '2023/2024', cds: null });
   });
 });

@@ -110,6 +110,9 @@ describe('DocentePageComponent', () => {
     const page: HTMLElement = fixture.nativeElement;
 
     expect(page.querySelector('h2')!.textContent).toContain('Allegra Dario');
+    expect(page.querySelector<HTMLImageElement>('.docente-header img')!.alt).toBe(
+      'Foto di Allegra Dario',
+    );
     expect(page.textContent).toContain('Nessuna scheda OPIS valida.');
 
     const years = Array.from(page.querySelectorAll('.docente-year h3')).map((h) =>
