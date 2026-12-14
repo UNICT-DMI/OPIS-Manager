@@ -38,6 +38,6 @@ export class InfoPageComponent implements OnInit {
   ngOnInit(): void {
     this._githubService
       .getRepoContributors()
-      .then((data) => this._githubService.contributors.set(data));
+      .then(data => this._githubService.contributors.set(data));
   }
 }
