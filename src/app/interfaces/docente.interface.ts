@@ -11,7 +11,12 @@ export interface Docente {
   foto: string | null;
 }
 
-export interface DocenteInsegnamento extends Omit<Teaching, 'schedeopis' | 'tipo' | 'assegn'> {
+export interface DocenteInsegnamento extends Omit<
+  Teaching,
+  'schedeopis' | 'tipo' | 'assegn' | 'nome_modulo'
+> {
+  /** null when the course is not split into modules. */
+  nome_modulo: string | null;
   schedeopis: SchedaOpis | null;
   cds: {
     id: number;

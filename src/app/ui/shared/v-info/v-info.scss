@@ -1,0 +1,50 @@
+:host {
+  display: inline-flex;
+}
+
+.v-info {
+  position: relative;
+  display: inline-flex;
+}
+
+.v-info-btn {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--blue-900);
+  cursor: pointer;
+}
+
+.v-info-panel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: left;
+
+  &[hidden] {
+    display: none;
+  }
+
+  p {
+    margin: 0 0 0.25rem;
+  }
+
+  a {
+    display: inline-block;
+    margin-top: 0.25rem;
+    color: var(--blue-900);
+    text-decoration: underline;
+  }
+}

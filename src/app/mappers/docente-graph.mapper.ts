@@ -79,9 +79,77 @@ function cssColor(name: string): string {
 }
 
 /**
- * One line chart per course of the teacher (same codice_gomp, module and CdS across years):
- * the teacher's V1/V2/V3 per year, and as dashed lines the mean of the CdS that year.
- * Channels are pooled, since a teacher's channel label often changes from year to year.
+ * Course name for matching across years: uppercase, no accents, apostrophes or punctuation.
+ * Catches "ALGORITMI E COMPLESSITA'" vs "ALGORITMI E COMPLESSITA " and the like.
+ */
+export function normalizeCourseName(name: string | null | undefined): string {
+  return (name ?? '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Same course across years: same name in the same CdS. Codes are not reliable, a course can
+ * get a new codice_gomp under the same name (FISICA in L-31 in 2021/22). The CdS unict_id
+ * stays the same when its class label changes ("L-31" vs "L-31 R"). The code is only used
+ * when there is no name.
+ */
+export function courseKey(row: DocenteInsegnamento): string {
+  const name = normalizeCourseName(row.nome) || `#${row.codice_gomp}`;
+  return `${name}|${row.cds?.unict_id ?? ''}`;
+}
+
+export const WHOLE_COURSE_LABEL = 'Corso intero';
+
+const SERIES_POINT_STYLES = ['circle', 'triangle', 'rect', 'star', 'crossRot'] as const;
+
+interface CourseSeries {
+  label: string;
+  means: MeansPerYear;
+  years: string[];
+}
+
+/** One series per module, plus one for the years the course was not split into modules. */
+function toSeries(
+  rows: DocenteInsegnamento[],
+  teacherMeans: (rows: DocenteInsegnamento[]) => MeansPerYear,
+): CourseSeries[] {
+  const byModule = new Map<string, DocenteInsegnamento[]>();
+  for (const row of rows) {
+    const key = normalizeCourseName(row.nome_modulo);
+    byModule.set(key, [...(byModule.get(key) ?? []), row]);
+  }
+
+  return [...byModule]
+    .map(([key, moduleRows]) => {
+      // below MIN_VALID_SCHEDE the formula yields 0, which is not a score
+      const means = teacherMeans(
+        moduleRows.filter(
+          (r) => r.schedeopis?.domande != null && r.schedeopis.totale_schede >= MIN_VALID_SCHEDE,
+        ),
+      );
+      const anni = new Set(moduleRows.map((r) => r.anno_accademico));
+      const years = (Object.keys(means) as AcademicYear[]).filter(
+        (y) => anni.has(y) && means[y][0].some((v) => Number.isFinite(v) && v > 0),
+      );
+      const newest = moduleRows.reduce((a, b) => (b.anno_accademico > a.anno_accademico ? b : a));
+      return { label: key ? newest.nome_modulo!.trim() : WHOLE_COURSE_LABEL, means, years };
+    })
+    .filter((series) => series.years.length)
+    .sort(
+      (a, b) =>
+        [...a.years].sort()[0].localeCompare([...b.years].sort()[0]) ||
+        a.label.localeCompare(b.label),
+    );
+}
+
+/**
+ * One line chart per course of the teacher (see courseKey): the teacher's V1/V2/V3 per year,
+ * one line per module when the course is split, and as dashed lines the mean of the CdS that
+ * year. Channels are pooled, since a teacher's channel label often changes from year to year.
  */
 export function toCorsiDocente(
   insegnamenti: DocenteInsegnamento[],
@@ -91,26 +159,23 @@ export function toCorsiDocente(
 ): CorsoDocente[] {
   const groups = new Map<string, DocenteInsegnamento[]>();
   for (const row of insegnamenti) {
-    const key = [row.codice_gomp, row.nome_modulo ?? '', row.cds?.unict_id].join('|');
+    const key = courseKey(row);
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
 
   return [...groups].map(([key, rows]) => {
-    const first = rows[0];
+    const newest = rows.reduce((a, b) => (b.anno_accademico > a.anno_accademico ? b : a));
     const anni = [...new Set(rows.map((r) => r.anno_accademico))].sort();
     const cds = [
       ...new Set(rows.filter((r) => r.cds).map((r) => `(${r.cds!.classe}) ${r.cds!.nome.trim()}`)),
     ];
 
-    // below MIN_VALID_SCHEDE the formula yields 0, which is not a score
-    const means = teacherMeans(
-      rows.filter(
-        (r) => r.schedeopis?.domande != null && r.schedeopis.totale_schede >= MIN_VALID_SCHEDE,
-      ),
+    const series = toSeries(rows, teacherMeans);
+    const split = series.length > 1;
+    const years = [...new Set(series.flatMap((s) => s.years))].sort(
+      (a, b) =>
+        ACADEMIC_YEARS.indexOf(a as AcademicYear) - ACADEMIC_YEARS.indexOf(b as AcademicYear),
     );
-    const years = (Object.keys(means) as AcademicYear[])
-      .filter((y) => anni.includes(y) && means[y][0].some((v) => Number.isFinite(v) && v > 0))
-      .sort((a, b) => ACADEMIC_YEARS.indexOf(a) - ACADEMIC_YEARS.indexOf(b));
 
     const cdsMeanOf = (year: string, v: number): number | null => {
       const row = rows.find((r) => r.anno_accademico === year && r.cds);
@@ -121,13 +186,15 @@ export function toCorsiDocente(
     const datasets = indexes.flatMap((v) => {
       const color = cssColor(V_COLORS[v]);
       return [
-        {
-          label: V_LABELS[v],
-          data: years.map((y) => means[y][0][v]),
+        ...series.map((s, i) => ({
+          label: split ? `${V_LABELS[v]} · ${s.label}` : V_LABELS[v],
+          data: years.map((y) => (s.years.includes(y) ? s.means[y as AcademicYear][0][v] : null)),
           borderColor: color,
           backgroundColor: color,
           pointRadius: 4,
-        },
+          pointStyle: SERIES_POINT_STYLES[i % SERIES_POINT_STYLES.length],
+          spanGaps: true,
+        })),
         {
           label: `Media CdS ${V_LABELS[v]}`,
           data: years.map((y) => cdsMeanOf(y, v)),
@@ -143,13 +210,17 @@ export function toCorsiDocente(
 
     return {
       key,
-      nome: first.nome_modulo ? `${first.nome} - ${first.nome_modulo}` : first.nome,
+      // a single module keeps its name in the title, since there is no legend entry to show it
+      nome:
+        series.length === 1 && series[0].label !== WHOLE_COURSE_LABEL
+          ? `${newest.nome.trim()} - ${series[0].label}`
+          : newest.nome.trim(),
       cds,
       anni,
       graph: years.length
         ? {
             type: 'line',
-            heightPx: 260,
+            heightPx: split ? 340 : 260,
             data: { labels: years, datasets },
             options: {
               responsive: true,
@@ -158,7 +229,9 @@ export function toCorsiDocente(
                 legend: {
                   display: true,
                   labels: {
-                    boxWidth: 18,
+                    boxWidth: split ? 8 : 18,
+                    boxHeight: split ? 8 : undefined,
+                    usePointStyle: split,
                     filter: (item) => !item.text.startsWith('Media CdS'),
                   },
                 },

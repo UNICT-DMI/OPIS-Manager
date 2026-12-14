@@ -1,0 +1,23 @@
+<div class="v-info" (mouseenter)="show()" (mouseleave)="hideSoon()" (focusout)="onFocusOut($event)">
+  <button
+    type="button"
+    #button
+    class="v-info-btn"
+    aria-label="Cosa sono V1, V2 e V3?"
+    [attr.aria-controls]="panelId"
+    [attr.aria-expanded]="open()"
+    (focus)="show()"
+    (click)="toggle()"
+    (keydown.escape)="close()"
+  >
+    <opis-icon iconName="info" />
+  </button>
+  <div [id]="panelId" class="v-info-panel" [hidden]="!open()">
+    <p><strong>V1</strong>: come lo studente vede il corso.</p>
+    <p><strong>V2</strong>: come lo studente vede il docente.</p>
+    <p><strong>V3</strong>: come il docente interagisce con lo studente.</p>
+    <a routerLink="/formula" (keydown.escape)="button.focus(); close()"
+      >Come si calcolano: vai alla pagina Formula</a
+    >
+  </div>
+</div>
