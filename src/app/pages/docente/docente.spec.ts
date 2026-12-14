@@ -1,13 +1,43 @@
+import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { env } from '@env';
+import { GraphView } from '@interfaces/graph-config.interface';
+import { exampleCDS } from '@mocks/cds-mock';
 import { exampleDocenteDetail } from '@mocks/docente-mock';
+import { exampleQuestion } from '@mocks/question-mock';
+import { exampleSchedaOpis } from '@mocks/scheda-mock';
+import { Graph } from '@shared-ui/graph/graph';
 import { of } from 'rxjs';
 import { DocentePageComponent } from './docente';
 
 const BASE_URL = env.api_url + '/v2/docenti';
+
+@Component({
+  selector: 'opis-graph',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class MockGraph {
+  readonly dataChart = input.required<GraphView>();
+}
+
+const scheda = { ...exampleSchedaOpis, anno_accademico: '2024/2025' };
+const detailWithSchede = {
+  ...exampleDocenteDetail,
+  insegnamenti: exampleDocenteDetail.insegnamenti.map((row) =>
+    row.cds ? { ...row, schedeopis: scheda } : row,
+  ),
+};
+const cdsOfYear = {
+  ...exampleCDS,
+  id: 10,
+  insegnamenti: [{ ...exampleCDS.insegnamenti![0], schedeopis: scheda }],
+};
 
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 5; i++) {
@@ -33,7 +63,12 @@ describe('DocentePageComponent', () => {
           useValue: { paramMap: of(convertToParamMap({ id: 'allegra-dario' })) },
         },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(DocentePageComponent, {
+        remove: { imports: [Graph] },
+        add: { imports: [MockGraph] },
+      })
+      .compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DocentePageComponent);
@@ -41,6 +76,26 @@ describe('DocentePageComponent', () => {
   });
 
   afterEach(() => httpMock.verify());
+
+  /** Weights and CdS data behind the charts. */
+  const flushChartData = async (cdsList: object[] = [cdsOfYear]): Promise<void> => {
+    httpMock.expectOne(`${env.api_url}/v2/domande`).flush([exampleQuestion]);
+    await settle();
+    httpMock.expectOne(`${env.api_url}/v2/cds/coarse/346/schedeopis`).flush(cdsList);
+    await settle();
+  };
+
+  const graphs = (): GraphView[] =>
+    fixture.debugElement
+      .queryAll(By.directive(MockGraph))
+      .map((el) => (el.componentInstance as MockGraph).dataChart());
+
+  const click = async (selector: string, text?: string): Promise<void> => {
+    const buttons = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll(selector));
+    const button = text ? buttons.find((b) => b.textContent!.trim() === text) : buttons[0];
+    button!.click();
+    await settle();
+  };
 
   const flush = async (body: object, status = 200): Promise<void> => {
     httpMock
@@ -51,12 +106,11 @@ describe('DocentePageComponent', () => {
 
   it('[DOCENTE]: shows the courses grouped by year, loaded from the URL id', async () => {
     await flush(exampleDocenteDetail);
+    await flushChartData();
     const page: HTMLElement = fixture.nativeElement;
 
     expect(page.querySelector('h2')!.textContent).toContain('Allegra Dario');
-    expect(page.querySelector('.docente-varianti')!.textContent).toContain(
-      'ALLEGRA DARIO, DARIO ALLEGRA',
-    );
+    expect(page.textContent).toContain('Nessuna scheda OPIS valida.');
 
     const years = Array.from(page.querySelectorAll('.docente-year h3')).map((h) =>
       h.textContent!.trim(),
@@ -75,10 +129,9 @@ describe('DocentePageComponent', () => {
     expect(teachings[2]).toBe('MULTIMEDIA');
   });
 
-  it('[DOCENTE]: hides other spellings when there is only one', async () => {
-    await flush({ ...exampleDocenteDetail, varianti: ['Allegra Dario'], insegnamenti: [] });
+  it('[DOCENTE]: says so when the teacher has no courses', async () => {
+    await flush({ ...exampleDocenteDetail, insegnamenti: [] });
 
-    expect(fixture.nativeElement.querySelector('.docente-varianti')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Nessun insegnamento trovato.');
   });
 
@@ -95,6 +148,97 @@ describe('DocentePageComponent', () => {
     fixture.nativeElement.querySelector('button.docente-retry').click();
     await settle();
     await flush(exampleDocenteDetail);
+    await flushChartData();
     expect(fixture.nativeElement.querySelector('h2').textContent).toContain('Allegra Dario');
+  });
+
+  it('[DOCENTE]: shows a bar chart per CdS for the latest year, by V', async () => {
+    await flush(detailWithSchede);
+    await flushChartData();
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.querySelector<HTMLSelectElement>('.docente-year-select')!.value).toBe('2024/2025');
+    expect(page.querySelector('.docente-chart-card h4')!.textContent).toContain(
+      '(L-31) Informatica',
+    );
+    let [bars] = graphs();
+    expect(bars.type).toBe('bar');
+    expect(bars.data.labels).toEqual([
+      'AUDIO PROCESSING (2)',
+      'INTERAZIONE E MULTIMEDIA - LABORATORIO',
+    ]);
+    expect(JSON.stringify(bars.options)).toContain('Media V1 CDS');
+
+    await click('.docente-v-switch button', 'V3');
+    [bars] = graphs();
+    expect(JSON.stringify(bars.options)).toContain('Media V3 CDS');
+
+    await click('.docente-v-switch button', 'Tutti');
+    expect(graphs().length).toBe(3);
+    expect(
+      Array.from(page.querySelectorAll('.docente-bars h5')).map((h) => h.textContent!.trim()),
+    ).toEqual(['V1', 'V2', 'V3']);
+  });
+
+  it('[DOCENTE]: shows the yearly trend per course as lines', async () => {
+    await flush(detailWithSchede);
+    await flushChartData();
+
+    await click('.docente-view-switch button', 'Andamento negli anni');
+    expect(fixture.nativeElement.querySelector('.docente-year-select')).toBeNull();
+    const lines = graphs();
+    expect(lines.length).toBe(2);
+    expect(lines.every((graph) => graph.type === 'line')).toBe(true);
+    expect(lines[0].data.labels).toEqual(['2024/2025']);
+  });
+
+  it('[DOCENTE]: explains V1, V2 and V3 on hover, focus and click', async () => {
+    await flush(exampleDocenteDetail);
+    await flushChartData();
+    const page: HTMLElement = fixture.nativeElement;
+    const wrapper = page.querySelector<HTMLElement>('.docente-v-info')!;
+    const button = page.querySelector<HTMLButtonElement>('.docente-v-info-btn')!;
+    const panel = (): HTMLElement => page.querySelector<HTMLElement>('.docente-v-info-panel')!;
+    const render = async (): Promise<void> => {
+      await settle();
+      fixture.detectChanges();
+    };
+
+    expect(panel().hidden).toBe(true);
+    expect(panel().querySelector('a')!.getAttribute('href')).toContain('/formula');
+
+    wrapper.dispatchEvent(new MouseEvent('mouseenter'));
+    await render();
+    expect(panel().hidden).toBe(false);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    vi.useFakeTimers();
+    wrapper.dispatchEvent(new MouseEvent('mouseleave'));
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
+    await render();
+    expect(panel().hidden).toBe(true);
+
+    button.click();
+    await render();
+    wrapper.dispatchEvent(new MouseEvent('mouseleave'));
+    await render();
+    expect(panel().hidden).toBe(false);
+
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await render();
+    expect(panel().hidden).toBe(true);
+
+    button.dispatchEvent(new FocusEvent('focus'));
+    await render();
+    expect(panel().hidden).toBe(false);
+    vi.useFakeTimers();
+    button.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }),
+    );
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
+    await render();
+    expect(panel().hidden).toBe(true);
   });
 });

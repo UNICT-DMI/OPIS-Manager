@@ -18,40 +18,157 @@
   } @else if (docente.value(); as info) {
     <header class="docente-header">
       <h2>{{ info.nome }}</h2>
-      @if (otherSpellings().length) {
-        <p class="docente-varianti">Scritto anche come: {{ otherSpellings().join(', ') }}</p>
-      }
     </header>
 
-    @for (group of byYear(); track group.anno) {
-      <section class="docente-year">
-        <h3>{{ group.anno }}</h3>
-        <ul>
-          @for (insegnamento of group.insegnamenti; track insegnamento.id) {
-            <li class="docente-teaching">
-              <span class="docente-teaching-name">
-                {{ insegnamento.nome }}
-                @if (insegnamento.nome_modulo) {
-                  <span class="docente-teaching-extra">({{ insegnamento.nome_modulo }})</span>
-                }
-                @if (insegnamento.canale && insegnamento.canale !== 'no') {
-                  <span class="docente-teaching-extra">canale {{ insegnamento.canale }}</span>
-                }
-              </span>
-              <span class="docente-teaching-info">
-                @if (insegnamento.cds) {
-                  ({{ insegnamento.cds.classe }}) {{ insegnamento.cds.nome }}
-                }
-                @if (insegnamento.dipartimento) {
-                  · {{ insegnamento.dipartimento.nome }}
-                }
-              </span>
-            </li>
+    <section class="docente-charts">
+      <div class="docente-charts-head">
+        <h3>Valutazioni OPIS</h3>
+        <div class="docente-v-controls">
+          <div
+            class="docente-v-info"
+            (mouseenter)="openVInfo()"
+            (mouseleave)="closeVInfoSoon()"
+            (focusout)="onVInfoFocusOut($event)"
+          >
+            <button
+              type="button"
+              class="docente-v-info-btn"
+              aria-label="Cosa sono V1, V2 e V3?"
+              aria-controls="docente-v-info-panel"
+              [attr.aria-expanded]="vInfoOpen()"
+              (focus)="openVInfo()"
+              (click)="toggleVInfo()"
+              (keydown.escape)="closeVInfo()"
+            >
+              <opis-icon iconName="info" />
+            </button>
+            <div id="docente-v-info-panel" class="docente-v-info-panel" [hidden]="!vInfoOpen()">
+              <p><strong>V1</strong>: come lo studente vede il corso.</p>
+              <p><strong>V2</strong>: come lo studente vede il docente.</p>
+              <p><strong>V3</strong>: come il docente interagisce con lo studente.</p>
+              <a routerLink="/formula" (keydown.escape)="closeVInfo()"
+                >Come si calcolano: vai alla pagina Formula</a
+              >
+            </div>
+          </div>
+          <div class="docente-v-switch" role="group" aria-label="Indicatore">
+            @for (option of vOptions; track option.label) {
+              <button
+                type="button"
+                [class.active]="vSelection() === option.value"
+                (click)="vSelection.set(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="docente-charts-head docente-charts-sub">
+        <div class="docente-v-switch docente-view-switch" role="group" aria-label="Tipo di grafico">
+          <button type="button" [class.active]="view() === 'bars'" (click)="view.set('bars')">
+            Istogrammi per anno
+          </button>
+          <button type="button" [class.active]="view() === 'lines'" (click)="view.set('lines')">
+            Andamento negli anni
+          </button>
+        </div>
+        @if (view() === 'bars') {
+          <select
+            class="docente-year-select"
+            aria-label="Anno accademico"
+            [value]="selectedYear()"
+            (change)="selectedYear.set($any($event.target).value)"
+          >
+            @for (year of chartYears(); track year) {
+              <option [value]="year">{{ year }}</option>
+            }
+          </select>
+        }
+      </div>
+
+      <p class="docente-charts-note">
+        @if (view() === 'bars') {
+          Una barra per insegnamento, colorata in base al numero di schede rispetto agli altri
+          insegnamenti del corso di studi nello stesso anno. La linea rossa è la media del corso di
+          studi.
+        } @else {
+          Linee piene: valori del docente. Linee tratteggiate: media del corso di studi nello stesso
+          anno. Gli anni con meno schede del minimo non sono mostrati.
+        }
+      </p>
+
+      @if (cdsYears.isLoading()) {
+        <div class="docente-state"><opis-loader /></div>
+      } @else if (view() === 'bars') {
+        @for (chart of charts(); track chart.key + vSelection() + selectedYear()) {
+          <article class="docente-chart-card">
+            <h4>{{ chart.title }}</h4>
+            <p class="docente-teaching-info">{{ chart.dipartimento }}</p>
+            <div class="docente-bars" [class.docente-bars-all]="chart.graphs.length > 1">
+              @for (item of chart.graphs; track item.v) {
+                <div>
+                  @if (chart.graphs.length > 1) {
+                    <h5>V{{ item.v + 1 }}</h5>
+                  }
+                  <opis-graph [dataChart]="item.graph" />
+                </div>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="docente-state">Nessuna scheda OPIS valida.</p>
+        }
+      } @else {
+        <div class="docente-charts-grid">
+          @for (corso of corsi(); track corso.key + vSelection()) {
+            <article class="docente-chart-card">
+              <h4>{{ corso.nome }}</h4>
+              <p class="docente-teaching-info">{{ corso.cds.join(', ') }}</p>
+              @if (corso.graph) {
+                <opis-graph [dataChart]="corso.graph" />
+              } @else {
+                <p class="docente-state">Nessuna scheda OPIS valida.</p>
+              }
+            </article>
           }
-        </ul>
-      </section>
-    } @empty {
-      <p class="docente-state">Nessun insegnamento trovato.</p>
-    }
+        </div>
+      }
+    </section>
+
+    <details class="docente-list-toggle">
+      <summary>Elenco degli insegnamenti per anno accademico</summary>
+      @for (group of byYear(); track group.anno) {
+        <section class="docente-year">
+          <h3>{{ group.anno }}</h3>
+          <ul>
+            @for (insegnamento of group.insegnamenti; track insegnamento.id) {
+              <li class="docente-teaching">
+                <span class="docente-teaching-name">
+                  {{ insegnamento.nome }}
+                  @if (insegnamento.nome_modulo) {
+                    <span class="docente-teaching-extra">({{ insegnamento.nome_modulo }})</span>
+                  }
+                  @if (insegnamento.canale && insegnamento.canale !== 'no') {
+                    <span class="docente-teaching-extra">canale {{ insegnamento.canale }}</span>
+                  }
+                </span>
+                <span class="docente-teaching-info">
+                  @if (insegnamento.cds) {
+                    ({{ insegnamento.cds.classe }}) {{ insegnamento.cds.nome }}
+                  }
+                  @if (insegnamento.dipartimento) {
+                    · {{ insegnamento.dipartimento.nome }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="docente-state">Nessun insegnamento trovato.</p>
+      }
+    </details>
   }
 </section>

@@ -41,6 +41,7 @@ const baseInsegnamento = {
   id_modulo: 0,
   ssd: '',
   id_cds: 10,
+  schedeopis: null,
   cds,
   dipartimento,
 };

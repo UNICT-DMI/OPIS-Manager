@@ -9,14 +9,23 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { env } from '@env';
+import { MeansPerYear } from '@c_types/means-graph.type';
+import { CDS } from '@interfaces/cds.interface';
+import { GraphMapper } from '@mappers/graph.mapper';
 import { Docente, DocenteDetail } from '@interfaces/docente.interface';
-import { of } from 'rxjs';
+import { SchedaOpis } from '@interfaces/opis-record.interface';
+import { Teaching } from '@interfaces/teaching.interface';
+import { GraphService } from '@services/graph/graph.service';
+import { QuestionService } from '@services/questions/questions.service';
+import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class DocentiService {
   private readonly BASE_URL = env.api_url + '/v2/docenti';
   private readonly _http = inject(HttpClient);
   private readonly _injector = inject(EnvironmentInjector);
+  private readonly _questions = inject(QuestionService);
+  private readonly _graphService = inject(GraphService);
 
   private _docenti?: ResourceRef<Docente[] | undefined>;
 
@@ -42,4 +51,52 @@ export class DocentiService {
       },
     });
   }
+
+  /**
+   * Every CdS (per academic year, by its row id) the teacher taught in: its V1/V2/V3 means,
+   * computed like the department page does, and its courses for the colour scale.
+   */
+  getCdsYears(unictIds: Signal<string>): ResourceRef<Record<number, CdsYear> | undefined> {
+    return rxResource({
+      params: unictIds,
+      stream: ({ params }) => {
+        const ids = params.split(',').filter(Boolean);
+        if (!ids.length) return of({});
+        return this._questions.loadQuestionsWeights().pipe(
+          switchMap(() => forkJoin(ids.map((id) => this.cdsYears(id)))),
+          map((lists) => Object.fromEntries(lists.flat().map((cds) => [cds.id, cds]))),
+        );
+      },
+    });
+  }
+
+  /** Teacher's own V1/V2/V3 means per year. Needs the question weights already loaded. */
+  meansOf(schede: SchedaOpis[]): MeansPerYear {
+    return this._graphService.computeMeansPerYear(GraphMapper.groupByYear(schede, (s) => s));
+  }
+
+  /** V1/V2/V3 values of each scheda. Needs the question weights already loaded. */
+  valuesOf(schede: SchedaOpis[]): number[][] {
+    return this._graphService.elaborateFormulaFor(schede)[1];
+  }
+
+  private cdsYears(unictId: string): Observable<CdsYear[]> {
+    return this._http.get<CDS[]>(`${env.api_url}/v2/cds/coarse/${unictId}/schedeopis`).pipe(
+      map((cdsList) =>
+        cdsList.map((cds) => {
+          const teachings = (cds.insegnamenti ?? []).filter((t) => t.schedeopis?.domande != null);
+          const [means] = this._graphService.elaborateFormulaFor(
+            teachings.map((t) => t.schedeopis),
+          );
+          return { id: cds.id, means, teachings };
+        }),
+      ),
+    );
+  }
+}
+
+export interface CdsYear {
+  id: number;
+  means: number[];
+  teachings: Teaching[];
 }

@@ -1,3 +1,4 @@
+import { SchedaOpis } from './opis-record.interface';
 import { Teaching } from './teaching.interface';
 
 export interface Docente {
@@ -9,6 +10,7 @@ export interface Docente {
 }
 
 export interface DocenteInsegnamento extends Omit<Teaching, 'schedeopis' | 'tipo' | 'assegn'> {
+  schedeopis: SchedaOpis | null;
   cds: {
     id: number;
     unict_id: number;
