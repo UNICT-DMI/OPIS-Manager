@@ -201,7 +201,7 @@ describe('DocentePageComponent', () => {
     const titles = Array.from(
       fixture.nativeElement.querySelectorAll('.docente-chart-card h4') as NodeListOf<HTMLElement>,
     ).map((h) => h.textContent!.trim());
-    expect(titles).toEqual(['AUDIO PROCESSING (2)', 'INTERAZIONE E MULTIMEDIA - LABORATORIO']);
+    expect(titles).toEqual(['AUDIO PROCESSING', 'INTERAZIONE E MULTIMEDIA - LABORATORIO']);
   });
 
   it('[DOCENTE]: offers a retry when the OPIS data fails to load', async () => {

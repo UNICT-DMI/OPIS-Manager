@@ -79,9 +79,9 @@ function cssColor(name: string): string {
 }
 
 /**
- * One line chart per course of the teacher (same codice_gomp, module, channel and CdS across
- * years, like the department page's course trend): the teacher's V1/V2/V3 per year, and as
- * dashed lines the mean of the CdS that year.
+ * One line chart per course of the teacher (same codice_gomp, module and CdS across years):
+ * the teacher's V1/V2/V3 per year, and as dashed lines the mean of the CdS that year.
+ * Channels are pooled, since a teacher's channel label often changes from year to year.
  */
 export function toCorsiDocente(
   insegnamenti: DocenteInsegnamento[],
@@ -91,7 +91,7 @@ export function toCorsiDocente(
 ): CorsoDocente[] {
   const groups = new Map<string, DocenteInsegnamento[]>();
   for (const row of insegnamenti) {
-    const key = [row.codice_gomp, row.nome_modulo ?? '', row.canale, row.cds?.unict_id].join('|');
+    const key = [row.codice_gomp, row.nome_modulo ?? '', row.cds?.unict_id].join('|');
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
 
@@ -143,7 +143,7 @@ export function toCorsiDocente(
 
     return {
       key,
-      nome: courseLabel(first),
+      nome: first.nome_modulo ? `${first.nome} - ${first.nome_modulo}` : first.nome,
       cds,
       anni,
       graph: years.length
@@ -168,9 +168,4 @@ export function toCorsiDocente(
         : null,
     };
   });
-}
-
-function courseLabel(row: DocenteInsegnamento): string {
-  const base = row.nome_modulo ? `${row.nome} - ${row.nome_modulo}` : row.nome;
-  return row.canale && row.canale !== 'no' ? `${base} (${row.canale})` : base;
 }
