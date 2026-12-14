@@ -22,9 +22,11 @@ jobs:
           persist-credentials: false
 
       - name: Use Node.js 24.22.1
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v7
         with:
           node-version: '24.22.1'
+          # the build here gets deployed, keep it off the shared cache
+          package-manager-cache: false
 
       - name: Build Master 🔨
         if: github.ref == 'refs/heads/master'
