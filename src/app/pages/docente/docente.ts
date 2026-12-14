@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -26,6 +27,13 @@ export class DocentePageComponent {
   );
 
   protected readonly docente = inject(DocentiService).getDocente(this._id);
+
+  protected readonly notFound = computed(() => {
+    // the resource wraps non-Error values such as HttpErrorResponse, keeping them in `cause`
+    const error = this.docente.error();
+    const cause = error?.cause ?? error;
+    return cause instanceof HttpErrorResponse && cause.status === 404;
+  });
 
   protected readonly otherSpellings = computed(() => {
     const docente = this.docente.hasValue() ? this.docente.value() : null;

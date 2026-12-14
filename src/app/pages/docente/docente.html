@@ -7,7 +7,14 @@
   @if (docente.isLoading()) {
     <div class="docente-state"><opis-loader /></div>
   } @else if (docente.error()) {
-    <p class="docente-state">Docente non trovato.</p>
+    <p class="docente-state">
+      @if (notFound()) {
+        Docente non trovato.
+      } @else {
+        Impossibile caricare il docente.
+        <button type="button" class="docente-retry" (click)="docente.reload()">Riprova</button>
+      }
+    </p>
   } @else if (docente.value(); as info) {
     <header class="docente-header">
       <h2>{{ info.nome }}</h2>

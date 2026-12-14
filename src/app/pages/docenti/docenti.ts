@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Docente } from '@interfaces/docente.interface';
 import { AnalyticsService } from '@services/analytics/analytics.service';
 import { DocentiService } from '@services/docenti/docenti.service';
 import { Loader } from '@shared-ui/loader/loader';
-import { searchDocenti } from '@utils/docente-search.utils';
+import { searchDocenti, toSearchable } from '@utils/docente-search.utils';
+import { map } from 'rxjs';
 
 const PAGE_SIZE = 60;
 
@@ -21,20 +23,30 @@ export class DocentiPageComponent {
   private readonly _analytics = inject(AnalyticsService);
 
   protected readonly docenti = inject(DocentiService).getDocenti();
-  protected readonly query = signal(this._route.snapshot.queryParamMap.get('q') ?? '');
-  protected readonly visibleCount = signal(PAGE_SIZE);
-
-  protected readonly results = computed(() =>
-    searchDocenti(this.docenti.hasValue() ? this.docenti.value() : [], this.query()),
+  private readonly _urlQuery = toSignal(
+    this._route.queryParamMap.pipe(map((params) => params.get('q') ?? '')),
+    { initialValue: '' },
   );
+
+  // Follows the URL (e.g. the navbar link clearing `q`) and is overwritten while typing.
+  protected readonly query = linkedSignal(() => this._urlQuery());
+  protected readonly visibleCount = linkedSignal({
+    source: this.query,
+    computation: () => PAGE_SIZE,
+  });
+
+  private readonly _searchable = computed(() =>
+    toSearchable(this.docenti.hasValue() ? this.docenti.value() : []),
+  );
+  protected readonly results = computed(() => searchDocenti(this._searchable(), this.query()));
   protected readonly visibleResults = computed(() => this.results().slice(0, this.visibleCount()));
 
   protected onSearch(value: string): void {
     this.query.set(value);
-    this.visibleCount.set(PAGE_SIZE);
     this._router.navigate([], {
       relativeTo: this._route,
-      queryParams: { q: value.trim() || null },
+      // untrimmed, otherwise the URL echo would strip the space the user just typed
+      queryParams: { q: value || null },
       replaceUrl: true,
     });
   }

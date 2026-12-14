@@ -1,7 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  ParamMap,
+  provideRouter,
+  Router,
+} from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { env } from '@env';
 import { exampleDocenti } from '@mocks/docente-mock';
 import { AnalyticsService } from '@services/analytics/analytics.service';
@@ -22,7 +29,10 @@ describe('DocentiPageComponent', () => {
   let router: Router;
   const trackEvent = vi.fn();
 
+  let queryParamMap: BehaviorSubject<ParamMap>;
+
   const setup = async (query?: string): Promise<void> => {
+    queryParamMap = new BehaviorSubject(convertToParamMap(query ? { q: query } : {}));
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [DocentiPageComponent],
@@ -31,10 +41,7 @@ describe('DocentiPageComponent', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: AnalyticsService, useValue: { trackEvent } },
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: new Map(query ? [['q', query]] : []) } },
-        },
+        { provide: ActivatedRoute, useValue: { queryParamMap } },
       ],
     }).compileComponents();
 
@@ -81,6 +88,19 @@ describe('DocentiPageComponent', () => {
     expect(fixture.nativeElement.querySelector('.docenti-count').textContent).toContain(
       '1 docente',
     );
+  });
+
+  it('[DOCENTI]: follows the URL when the query param changes', async () => {
+    await setup('stefania');
+    await flushList();
+    expect(names()).toEqual(['Allegra Stefania']);
+
+    queryParamMap.next(convertToParamMap({}));
+    await settle();
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('.docenti-search');
+    expect(input.value).toBe('');
+    expect(names()).toHaveLength(3);
   });
 
   it('[DOCENTI]: filters while typing and keeps the query in the URL', async () => {

@@ -45,7 +45,7 @@ describe('DocentePageComponent', () => {
   const flush = async (body: object, status = 200): Promise<void> => {
     httpMock
       .expectOne(`${BASE_URL}/allegra-dario/insegnamenti`)
-      .flush(body, status === 200 ? {} : { status, statusText: 'Not Found' });
+      .flush(body, status === 200 ? {} : { status, statusText: 'Error' });
     await settle();
   };
 
@@ -86,5 +86,15 @@ describe('DocentePageComponent', () => {
     await flush({}, 404);
 
     expect(fixture.nativeElement.textContent).toContain('Docente non trovato.');
+  });
+
+  it('[DOCENTE]: offers a retry when loading fails for other reasons', async () => {
+    await flush({}, 500);
+
+    expect(fixture.nativeElement.textContent).toContain('Impossibile caricare il docente.');
+    fixture.nativeElement.querySelector('button.docente-retry').click();
+    await settle();
+    await flush(exampleDocenteDetail);
+    expect(fixture.nativeElement.querySelector('h2').textContent).toContain('Allegra Dario');
   });
 });

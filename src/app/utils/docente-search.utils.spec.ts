@@ -1,25 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { exampleDocenti } from '@mocks/docente-mock';
 import {
-  levenshtein,
+  withinOneEdit,
   matchDocente,
   MatchScore,
   normalizeName,
   searchDocenti,
+  toSearchable,
 } from './docente-search.utils';
 
 const allegra = exampleDocenti[0];
+const index = toSearchable(exampleDocenti);
 
 describe('docente search utils', () => {
   it('[NORMALIZE]: removes case, accents, apostrophes and extra spaces', () => {
     expect(normalizeName("  D'AMICO   Fabiò ")).toBe('damico fabio');
   });
 
-  it('[LEVENSHTEIN]: counts single edits', () => {
-    expect(levenshtein('allegra', 'allegra')).toBe(0);
-    expect(levenshtein('alegra', 'allegra')).toBe(1);
-    expect(levenshtein('dario', 'mario')).toBe(1);
-    expect(levenshtein('', 'abc')).toBe(3);
+  it.each([
+    ['allegra', 'allegra', true],
+    ['alegra', 'allegra', true],
+    ['allegrra', 'allegra', true],
+    ['dario', 'mario', true],
+    ['dairo', 'dario', true],
+    ['daroi', 'dario', true],
+    ['drio', 'dario', true],
+    ['dira', 'dario', false],
+    ['mrio', 'dario', false],
+    ['', 'abc', false],
+  ])('[ONE_EDIT]: "%s" vs "%s" is %s', (a, b, expected) => {
+    expect(withinOneEdit(a, b)).toBe(expected);
   });
 
   it.each([
@@ -31,6 +41,7 @@ describe('docente search utils', () => {
     ['allegradario', MatchScore.WithoutSpaces],
     ['alegra', MatchScore.Typo],
     ['dario alegr', MatchScore.Typo],
+    ['dairo allegra', MatchScore.Typo],
     ['rossi', MatchScore.None],
     ['al ale', MatchScore.None],
     ['   ', MatchScore.None],
@@ -44,21 +55,21 @@ describe('docente search utils', () => {
   });
 
   it('[SEARCH]: returns all teachers for an empty query', () => {
-    expect(searchDocenti(exampleDocenti, ' ')).toEqual(exampleDocenti);
+    expect(searchDocenti(index, ' ')).toEqual(exampleDocenti);
   });
 
   it('[SEARCH]: sorts by score, then by name', () => {
-    const results = searchDocenti(exampleDocenti, 'allegra stefania');
+    const results = searchDocenti(index, 'allegra stefania');
     expect(results.map((d) => d.id)).toEqual(['allegra-stefania']);
 
-    const byName = searchDocenti(exampleDocenti, 'allegra');
+    const byName = searchDocenti(index, 'allegra');
     expect(byName.map((d) => d.id)).toEqual(['allegra-dario', 'allegra-stefania']);
 
-    const byScore = searchDocenti(exampleDocenti, 'stefa');
+    const byScore = searchDocenti(index, 'stefa');
     expect(byScore.map((d) => d.id)).toEqual(['allegra-stefania']);
   });
 
   it('[SEARCH]: matches names written with apostrophes', () => {
-    expect(searchDocenti(exampleDocenti, 'damico').map((d) => d.id)).toEqual(['damico-fabio']);
+    expect(searchDocenti(index, 'damico').map((d) => d.id)).toEqual(['damico-fabio']);
   });
 });
