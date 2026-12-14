@@ -12,7 +12,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DocenteInsegnamento } from '@interfaces/docente.interface';
 import { DocentiService } from '@services/docenti/docenti.service';
-import { toCdsCharts, toCorsiDocente, VSelection } from '@mappers/docente-graph.mapper';
+import {
+  CorsoDocente,
+  toCdsCharts,
+  toCorsiDocente,
+  VSelection,
+} from '@mappers/docente-graph.mapper';
+import { GraphView } from '@interfaces/graph-config.interface';
 import { Graph } from '@shared-ui/graph/graph';
 import { IconComponent } from '@shared-ui/icon/icon';
 import { Loader } from '@shared-ui/loader/loader';
@@ -113,12 +119,13 @@ export class DocentePageComponent {
   protected readonly corsi = computed(() => {
     const docente = this.docente.hasValue() ? this.docente.value() : null;
     if (!docente || !this.cdsYears.hasValue()) return [];
+    // courses with no valid OPIS year are in the course list below, not worth an empty card
     return toCorsiDocente(
       docente.insegnamenti,
       (rows) => this._service.meansOf(rows.map((r) => r.schedeopis!)),
       this.cdsYears.value() ?? {},
       this.vSelection(),
-    );
+    ).filter((corso): corso is CorsoDocente & { graph: GraphView } => corso.graph !== null);
   });
 
   protected readonly charts = computed(() => {

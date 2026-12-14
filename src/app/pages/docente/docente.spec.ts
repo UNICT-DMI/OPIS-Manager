@@ -194,17 +194,14 @@ describe('DocentePageComponent', () => {
     await click('.docente-view-switch button', 'Andamento negli anni');
     expect(fixture.nativeElement.querySelector('.docente-year-select')).toBeNull();
     const lines = graphs();
+    // MULTIMEDIA has no schede, so it gets no card
     expect(lines.length).toBe(2);
     expect(lines.every((graph) => graph.type === 'line')).toBe(true);
     expect(lines[0].data.labels).toEqual(['2024/2025']);
     const titles = Array.from(
       fixture.nativeElement.querySelectorAll('.docente-chart-card h4') as NodeListOf<HTMLElement>,
     ).map((h) => h.textContent!.trim());
-    expect(titles).toEqual([
-      'AUDIO PROCESSING (2)',
-      'INTERAZIONE E MULTIMEDIA - LABORATORIO',
-      'MULTIMEDIA',
-    ]);
+    expect(titles).toEqual(['AUDIO PROCESSING (2)', 'INTERAZIONE E MULTIMEDIA - LABORATORIO']);
   });
 
   it('[DOCENTE]: offers a retry when the OPIS data fails to load', async () => {

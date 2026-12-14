@@ -144,12 +144,10 @@
             <article class="docente-chart-card">
               <h4>{{ corso.nome }}</h4>
               <p class="docente-teaching-info">{{ corso.cds.join(', ') }}</p>
-              @if (corso.graph) {
-                <opis-graph [dataChart]="corso.graph" />
-              } @else {
-                <p class="docente-state">Nessuna scheda OPIS valida.</p>
-              }
+              <opis-graph [dataChart]="corso.graph" />
             </article>
+          } @empty {
+            <p class="docente-state">Nessuna scheda OPIS valida.</p>
           }
         </div>
       }
