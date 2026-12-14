@@ -57,7 +57,7 @@ export class DocentePageComponent {
     return [...new Set(years)].sort().reverse();
   });
   protected readonly selectedYear = linkedSignal(() => this.chartYears()[0] ?? null);
-  protected readonly vSelection = signal<VSelection>(0);
+  protected readonly vSelection = signal<VSelection>('all');
   protected readonly vOptions: { value: VSelection; label: string }[] = [
     { value: 'all', label: 'Tutti' },
     { value: 0, label: 'V1' },
@@ -104,7 +104,7 @@ export class DocentePageComponent {
     this.closeVInfoSoon();
   }
 
-  /** In the bar view "Tutti" shows one chart per V, side by side. */
+  /** In the bar view "Tutti" shows one chart per V, one under the other. */
   private readonly _barIndexes = computed<(0 | 1 | 2)[]>(() => {
     const v = this.vSelection();
     return v === 'all' ? [0, 1, 2] : [v];

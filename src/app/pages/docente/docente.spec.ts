@@ -164,7 +164,12 @@ describe('DocentePageComponent', () => {
     expect(page.querySelector('.docente-chart-card h4')!.textContent).toContain(
       '(L-31) Informatica',
     );
-    let [bars] = graphs();
+    // "Tutti" by default: V1, V2 and V3 one under the other
+    expect(graphs().length).toBe(3);
+    expect(
+      Array.from(page.querySelectorAll('.docente-bars h5')).map((h) => h.textContent!.trim()),
+    ).toEqual(['V1', 'V2', 'V3']);
+    const [bars] = graphs();
     expect(bars.type).toBe('bar');
     expect(bars.data.labels).toEqual([
       'AUDIO PROCESSING (2)',
@@ -173,14 +178,9 @@ describe('DocentePageComponent', () => {
     expect(JSON.stringify(bars.options)).toContain('Media V1 CDS');
 
     await click('.docente-v-switch button', 'V3');
-    [bars] = graphs();
-    expect(JSON.stringify(bars.options)).toContain('Media V3 CDS');
-
-    await click('.docente-v-switch button', 'Tutti');
-    expect(graphs().length).toBe(3);
-    expect(
-      Array.from(page.querySelectorAll('.docente-bars h5')).map((h) => h.textContent!.trim()),
-    ).toEqual(['V1', 'V2', 'V3']);
+    expect(graphs().length).toBe(1);
+    expect(JSON.stringify(graphs()[0].options)).toContain('Media V3 CDS');
+    expect(page.querySelector('.docente-bars h5')).toBeNull();
   });
 
   it('[DOCENTE]: shows the yearly trend per course as lines', async () => {

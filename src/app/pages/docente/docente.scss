@@ -191,10 +191,6 @@
   gap: 1rem;
   grid-template-columns: 1fr;
 
-  @media (min-width: 1200px) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   h5 {
     font-weight: 600;
     margin-bottom: 0.25rem;
