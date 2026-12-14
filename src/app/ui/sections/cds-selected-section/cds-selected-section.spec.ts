@@ -8,7 +8,7 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, it, beforeEach, expect, vi } from 'vitest';
+import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest';
 import { CdsSelectedSection } from './cds-selected-section';
 import { CdsService } from '@services/cds/cds.service';
 import { GraphService } from '@services/graph/graph.service';
@@ -285,9 +285,43 @@ describe('CdsSelectedSection', () => {
     expect(mockGraphService.selectedVIndex()).toBe(2);
   });
 
-  it('[CDS-SECTION]: onSearchInput should set teachingSearch', () => {
-    component['onSearchInput']({ target: { value: 'math' } } as unknown as InputEvent);
-    expect(mockGraphService.teachingSearch()).toBe('math');
+  describe('search debounce', () => {
+    const typeSearch = (value: string): void =>
+      component['onSearchInput']({ target: { value } } as unknown as InputEvent);
+
+    beforeEach(() => {
+      mockGraphService.graphKeySelected.set('cds_year');
+      TestBed.tick();
+      vi.useFakeTimers();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('[CDS-SECTION]: onSearchInput sets teachingSearch only 1000ms after the last keystroke', () => {
+      typeSearch('ma');
+      vi.advanceTimersByTime(600);
+      typeSearch('math');
+      vi.advanceTimersByTime(999);
+      expect(mockGraphService.teachingSearch()).toBe('');
+      vi.advanceTimersByTime(1);
+      expect(mockGraphService.teachingSearch()).toBe('math');
+    });
+
+    it('[CDS-SECTION]: clearing the search applies at once and drops a pending term', () => {
+      mockGraphService.teachingSearch.set('math');
+      typeSearch('mathe');
+      typeSearch('');
+      vi.advanceTimersByTime(0);
+      expect(mockGraphService.teachingSearch()).toBe('');
+      vi.advanceTimersByTime(1000);
+      expect(mockGraphService.teachingSearch()).toBe('');
+    });
+
+    it('[CDS-SECTION]: a pending search is dropped when the view changes', () => {
+      typeSearch('math');
+      mockGraphService.graphKeySelected.set('cds_general');
+      vi.advanceTimersByTime(1000);
+      expect(mockGraphService.teachingSearch()).toBe('');
+    });
   });
 
   it('[CDS-SECTION]: availableYears returns empty array when no courses', () => {

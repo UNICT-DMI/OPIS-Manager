@@ -8,6 +8,12 @@ import { MIN_VALID_SCHEDE } from '@values/opis-thresholds';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
 import { ChartData, ChartType } from 'chart.js';
 
+/** Range of OPIS schede counts that the bar colour gradient is scaled on. */
+export interface SchedeDomain {
+  min: number;
+  max: number;
+}
+
 /**
  * Pure mapping class: transforms pre-computed data into GraphView objects
  * compatible with ng-chart. No injected dependencies, no state.
@@ -55,6 +61,13 @@ export class GraphMapper {
       return acc;
     }, initial);
   }
+  /** Min and max schede count over the given teachings, or null when there are none. */
+  static schedeDomain(teachings: Teaching[]): SchedeDomain | null {
+    if (!teachings.length) return null;
+    const counts = teachings.map((t) => t.schedeopis?.totale_schede ?? 0);
+    return { min: Math.min(...counts), max: Math.max(...counts) };
+  }
+
   static toCdsGeneralGraph = GraphMapper.buildLineGraph;
   static toTeachingGraph = GraphMapper.buildLineGraph;
 
@@ -63,6 +76,7 @@ export class GraphMapper {
     values: number[],
     cdsMean: number | null = null,
     vIndex: 0 | 1 | 2 = 0,
+    schedeDomain: SchedeDomain | null = null,
   ): GraphView {
     const vLabel = `V${vIndex + 1}`;
     const schedeCounts = teachings.map((t) => t.schedeopis?.totale_schede ?? 0);
@@ -74,8 +88,8 @@ export class GraphMapper {
     const maxValid = values.reduce((m, v, i) => (insufficient[i] ? m : Math.max(m, v)), 0);
     const stub = (maxValid > 0 ? maxValid : 1) * 0.03;
     const barData = values.map((v, i) => (insufficient[i] ? stub : v));
-    const colors = GraphMapper.buildSchedeColorGradient(schedeCounts).map((color, i) =>
-      insufficient[i] ? 'rgba(200, 200, 200, 0.6)' : color,
+    const colors = GraphMapper.buildSchedeColorGradient(schedeCounts, schedeDomain).map(
+      (color, i) => (insufficient[i] ? 'rgba(200, 200, 200, 0.6)' : color),
     );
 
     const labels = teachings.map((t) => {
@@ -213,19 +227,24 @@ export class GraphMapper {
 
   /**
    * Returns a yellow-to-green color per teaching, scaled by its schede count.
-   * Yellow (255, 200, 45) at min schede, green (0, 121, 107) at max schede.
+   * Yellow (255, 200, 45) at `domain.min`, green (0, 121, 107) at `domain.max`.
+   * Pass the domain of the whole year so that a filtered subset keeps the colours
+   * it has in the unfiltered chart; without one the given counts are the domain.
    */
-  private static buildSchedeColorGradient(schedeCounts: number[]): string[] {
+  private static buildSchedeColorGradient(
+    schedeCounts: number[],
+    domain: SchedeDomain | null = null,
+  ): string[] {
     if (schedeCounts.length === 0) return [];
 
-    const min = Math.min(...schedeCounts);
-    const max = Math.max(...schedeCounts);
+    const min = domain?.min ?? Math.min(...schedeCounts);
+    const max = domain?.max ?? Math.max(...schedeCounts);
     const range = max - min;
     const yellow = [255, 200, 45] as const;
     const green = [0, 121, 107] as const;
 
     return schedeCounts.map((count) => {
-      const t = range === 0 ? 1 : (count - min) / range;
+      const t = range === 0 ? 1 : Math.min(1, Math.max(0, (count - min) / range));
       const r = Math.round(yellow[0] + (green[0] - yellow[0]) * t);
       const g = Math.round(yellow[1] + (green[1] - yellow[1]) * t);
       const b = Math.round(yellow[2] + (green[2] - yellow[2]) * t);
