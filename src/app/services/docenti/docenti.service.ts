@@ -17,7 +17,16 @@ import { SchedaOpis } from '@interfaces/opis-record.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { GraphService } from '@services/graph/graph.service';
 import { QuestionService } from '@services/questions/questions.service';
-import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import {
+  catchError,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+  throwError,
+} from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class DocentiService {
@@ -28,6 +37,9 @@ export class DocentiService {
   private readonly _graphService = inject(GraphService);
 
   private _docenti?: ResourceRef<Docente[] | undefined>;
+
+  /** CdS data by unict_id, shared by every teacher page of the session. */
+  private readonly _cdsYears = new Map<string, Observable<CdsYear[]>>();
 
   /**
    * Full teacher list, fetched on first use and kept for the whole session.
@@ -81,6 +93,22 @@ export class DocentiService {
   }
 
   private cdsYears(unictId: string): Observable<CdsYear[]> {
+    let cached = this._cdsYears.get(unictId);
+    if (!cached) {
+      cached = this.fetchCdsYears(unictId).pipe(
+        // a failed request is not cached, so "Riprova" asks again
+        catchError((error: unknown) => {
+          this._cdsYears.delete(unictId);
+          return throwError(() => error);
+        }),
+        shareReplay(1),
+      );
+      this._cdsYears.set(unictId, cached);
+    }
+    return cached;
+  }
+
+  private fetchCdsYears(unictId: string): Observable<CdsYear[]> {
     return this._http.get<CDS[]>(`${env.api_url}/v2/cds/coarse/${unictId}/schedeopis`).pipe(
       map((cdsList) =>
         cdsList.map((cds) => {

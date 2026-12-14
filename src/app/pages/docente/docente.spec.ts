@@ -165,6 +165,10 @@ describe('DocentePageComponent', () => {
       '(L-31) Informatica',
     );
     // "Tutti" by default: V1, V2 and V3 one under the other
+    const pressed = Array.from(page.querySelectorAll('.docente-v-switch button')).map((b) =>
+      b.getAttribute('aria-pressed'),
+    );
+    expect(pressed).toEqual(['true', 'false', 'false', 'false', 'true', 'false']);
     expect(graphs().length).toBe(3);
     expect(
       Array.from(page.querySelectorAll('.docente-bars h5')).map((h) => h.textContent!.trim()),
@@ -193,6 +197,34 @@ describe('DocentePageComponent', () => {
     expect(lines.length).toBe(2);
     expect(lines.every((graph) => graph.type === 'line')).toBe(true);
     expect(lines[0].data.labels).toEqual(['2024/2025']);
+    const titles = Array.from(
+      fixture.nativeElement.querySelectorAll('.docente-chart-card h4') as NodeListOf<HTMLElement>,
+    ).map((h) => h.textContent!.trim());
+    expect(titles).toEqual([
+      'AUDIO PROCESSING (2)',
+      'INTERAZIONE E MULTIMEDIA - LABORATORIO',
+      'MULTIMEDIA',
+    ]);
+  });
+
+  it('[DOCENTE]: offers a retry when the OPIS data fails to load', async () => {
+    await flush(detailWithSchede);
+    httpMock.expectOne(`${env.api_url}/v2/domande`).flush([exampleQuestion]);
+    await settle();
+    httpMock
+      .expectOne(`${env.api_url}/v2/cds/coarse/346/schedeopis`)
+      .flush({}, { status: 500, statusText: 'Error' });
+    await settle();
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.textContent).toContain('Impossibile caricare le valutazioni OPIS.');
+    expect(page.textContent).not.toContain('Nessuna scheda OPIS valida.');
+
+    page.querySelector<HTMLButtonElement>('.docente-charts .docente-retry')!.click();
+    await settle();
+    httpMock.expectOne(`${env.api_url}/v2/cds/coarse/346/schedeopis`).flush([cdsOfYear]);
+    await settle();
+    expect(graphs().length).toBe(3);
   });
 
   it('[DOCENTE]: explains V1, V2 and V3 on hover, focus and click', async () => {
@@ -235,6 +267,15 @@ describe('DocentePageComponent', () => {
     button.dispatchEvent(new FocusEvent('focus'));
     await render();
     expect(panel().hidden).toBe(false);
+    const link = panel().querySelector('a')!;
+    link.focus();
+    link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await render();
+    expect(panel().hidden).toBe(true);
+    expect(document.activeElement).toBe(button);
+
+    button.dispatchEvent(new FocusEvent('focus'));
+    await render();
     vi.useFakeTimers();
     button.dispatchEvent(
       new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }),

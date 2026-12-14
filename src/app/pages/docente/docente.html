@@ -33,6 +33,7 @@
           >
             <button
               type="button"
+              #vInfoBtn
               class="docente-v-info-btn"
               aria-label="Cosa sono V1, V2 e V3?"
               aria-controls="docente-v-info-panel"
@@ -47,7 +48,7 @@
               <p><strong>V1</strong>: come lo studente vede il corso.</p>
               <p><strong>V2</strong>: come lo studente vede il docente.</p>
               <p><strong>V3</strong>: come il docente interagisce con lo studente.</p>
-              <a routerLink="/formula" (keydown.escape)="closeVInfo()"
+              <a routerLink="/formula" (keydown.escape)="vInfoBtn.focus(); closeVInfo()"
                 >Come si calcolano: vai alla pagina Formula</a
               >
             </div>
@@ -57,6 +58,7 @@
               <button
                 type="button"
                 [class.active]="vSelection() === option.value"
+                [attr.aria-pressed]="vSelection() === option.value"
                 (click)="vSelection.set(option.value)"
               >
                 {{ option.label }}
@@ -68,10 +70,20 @@
 
       <div class="docente-charts-head docente-charts-sub">
         <div class="docente-v-switch docente-view-switch" role="group" aria-label="Tipo di grafico">
-          <button type="button" [class.active]="view() === 'bars'" (click)="view.set('bars')">
+          <button
+            type="button"
+            [class.active]="view() === 'bars'"
+            [attr.aria-pressed]="view() === 'bars'"
+            (click)="view.set('bars')"
+          >
             Istogrammi per anno
           </button>
-          <button type="button" [class.active]="view() === 'lines'" (click)="view.set('lines')">
+          <button
+            type="button"
+            [class.active]="view() === 'lines'"
+            [attr.aria-pressed]="view() === 'lines'"
+            (click)="view.set('lines')"
+          >
             Andamento negli anni
           </button>
         </div>
@@ -102,6 +114,11 @@
 
       @if (cdsYears.isLoading()) {
         <div class="docente-state"><opis-loader /></div>
+      } @else if (cdsYears.error()) {
+        <p class="docente-state">
+          Impossibile caricare le valutazioni OPIS.
+          <button type="button" class="docente-retry" (click)="cdsYears.reload()">Riprova</button>
+        </p>
       } @else if (view() === 'bars') {
         @for (chart of charts(); track chart.key + vSelection() + selectedYear()) {
           <article class="docente-chart-card">

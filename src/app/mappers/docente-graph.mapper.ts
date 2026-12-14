@@ -2,6 +2,7 @@ import { DocenteInsegnamento } from '@interfaces/docente.interface';
 import { GraphView } from '@interfaces/graph-config.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { GraphMapper } from '@mappers/graph.mapper';
+import { MIN_VALID_SCHEDE } from '@values/opis-thresholds';
 import { CdsYear } from '@services/docenti/docenti.service';
 import { MeansPerYear } from '@c_types/means-graph.type';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
@@ -78,8 +79,9 @@ function cssColor(name: string): string {
 }
 
 /**
- * One line chart per course of the teacher (same codice_gomp and module across years):
- * the teacher's V1/V2/V3 per year, and as dashed lines the mean of the CdS that year.
+ * One line chart per course of the teacher (same codice_gomp, module, channel and CdS across
+ * years, like the department page's course trend): the teacher's V1/V2/V3 per year, and as
+ * dashed lines the mean of the CdS that year.
  */
 export function toCorsiDocente(
   insegnamenti: DocenteInsegnamento[],
@@ -89,7 +91,7 @@ export function toCorsiDocente(
 ): CorsoDocente[] {
   const groups = new Map<string, DocenteInsegnamento[]>();
   for (const row of insegnamenti) {
-    const key = `${row.codice_gomp}|${row.nome_modulo ?? ''}`;
+    const key = [row.codice_gomp, row.nome_modulo ?? '', row.canale, row.cds?.unict_id].join('|');
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
 
@@ -100,9 +102,13 @@ export function toCorsiDocente(
       ...new Set(rows.filter((r) => r.cds).map((r) => `(${r.cds!.classe}) ${r.cds!.nome}`)),
     ];
 
-    const means = teacherMeans(rows.filter((r) => r.schedeopis?.domande != null));
+    // below MIN_VALID_SCHEDE the formula yields 0, which is not a score
+    const means = teacherMeans(
+      rows.filter(
+        (r) => r.schedeopis?.domande != null && r.schedeopis.totale_schede >= MIN_VALID_SCHEDE,
+      ),
+    );
     const years = (Object.keys(means) as AcademicYear[])
-      // below MIN_VALID_SCHEDE the formula yields 0: not a score, so the year is left out
       .filter((y) => anni.includes(y) && means[y][0].some((v) => Number.isFinite(v) && v > 0))
       .sort((a, b) => ACADEMIC_YEARS.indexOf(a) - ACADEMIC_YEARS.indexOf(b));
 
@@ -137,7 +143,7 @@ export function toCorsiDocente(
 
     return {
       key,
-      nome: first.nome_modulo ? `${first.nome} - ${first.nome_modulo}` : first.nome,
+      nome: courseLabel(first),
       cds,
       anni,
       graph: years.length
@@ -162,4 +168,9 @@ export function toCorsiDocente(
         : null,
     };
   });
+}
+
+function courseLabel(row: DocenteInsegnamento): string {
+  const base = row.nome_modulo ? `${row.nome} - ${row.nome_modulo}` : row.nome;
+  return row.canale && row.canale !== 'no' ? `${base} (${row.canale})` : base;
 }

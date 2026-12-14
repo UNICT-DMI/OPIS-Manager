@@ -28,7 +28,7 @@ Smart page components live in `src/app/pages/` (home, department, formula, info,
 
 Data access is in `src/app/services/` (departments, cds, teachings, docenti, questions, graph, auth, analytics, github, icon-registry). Teachers have no DB table: the backend groups the spellings of `insegnamento.docente` into one teacher id (e.g. `allegra-dario`), and returns as `foto` the official photo URL from the department website (hotlinked; `docente-avatar` falls back to the initials); the tolerant name search (any word order, no spaces, one typo per word) runs client-side in `src/app/utils/docente-search.utils.ts`. Scores: `graph` service computes V1/V2/V3 as weighted sums of questionnaire answer frequencies times per-question weights; question groups are defined in `src/app/enums/opis-group.enum.ts` and weights in `weights.enum.ts`. `src/app/mappers/graph.mapper.ts` reshapes API responses into per-year structures for the charts; `docente-graph.mapper.ts` builds the teacher page charts from it (one "Per anno" bar chart per CdS, coloured on the whole CdS year, plus per-course trend lines).
 
-Domain models are in `src/app/interfaces/` (department, cds, teaching, opis-record/SchedaOpis, question). Static config/constants in `src/app/values/` (academic years, thresholds, department id maps, chart button config, disclaimers, contributors).
+Domain models are in `src/app/interfaces/` (department, cds, teaching, opis-record/SchedaOpis, question, docente). Static config/constants in `src/app/values/` (academic years, thresholds, department id maps, chart button config, disclaimers, contributors).
 
 ## Key paths
 
