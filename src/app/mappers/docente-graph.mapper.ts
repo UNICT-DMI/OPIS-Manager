@@ -99,7 +99,7 @@ export function toCorsiDocente(
     const first = rows[0];
     const anni = [...new Set(rows.map((r) => r.anno_accademico))].sort();
     const cds = [
-      ...new Set(rows.filter((r) => r.cds).map((r) => `(${r.cds!.classe}) ${r.cds!.nome}`)),
+      ...new Set(rows.filter((r) => r.cds).map((r) => `(${r.cds!.classe}) ${r.cds!.nome.trim()}`)),
     ];
 
     // below MIN_VALID_SCHEDE the formula yields 0, which is not a score

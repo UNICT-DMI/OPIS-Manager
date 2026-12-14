@@ -204,6 +204,17 @@ describe('DocentePageComponent', () => {
     expect(titles).toEqual(['AUDIO PROCESSING', 'INTERAZIONE E MULTIMEDIA - LABORATORIO']);
   });
 
+  it('[DOCENTE]: says so when no course has a trend to show', async () => {
+    await flush(exampleDocenteDetail);
+    await flushChartData();
+
+    await click('.docente-view-switch button', 'Andamento negli anni');
+    expect(graphs().length).toBe(0);
+    expect(fixture.nativeElement.querySelector('.docente-state-wide').textContent).toContain(
+      'Nessuna scheda OPIS valida.',
+    );
+  });
+
   it('[DOCENTE]: offers a retry when the OPIS data fails to load', async () => {
     await flush(detailWithSchede);
     httpMock.expectOne(`${env.api_url}/v2/domande`).flush([exampleQuestion]);

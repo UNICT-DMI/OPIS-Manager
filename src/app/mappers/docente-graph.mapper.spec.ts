@@ -32,8 +32,13 @@ const sumOfSchede = (rows: DocenteInsegnamento[]): MeansPerYear =>
 describe('toCorsiDocente', () => {
   it('[DOCENTE-GRAPH]: keeps one trend across channel changes, split by CdS', () => {
     const otherCds = { ...base.cds!, id: 99, unict_id: 999, nome: 'Matematica' };
+    const sameCdsSpace = { ...base.cds!, nome: 'Informatica ' };
     const corsi = toCorsiDocente(
-      [row('2023/2024', '1', 10), row('2024/2025', '2', 12), row('2024/2025', 'no', 8, otherCds)],
+      [
+        row('2023/2024', '1', 10, sameCdsSpace),
+        row('2024/2025', '2', 12),
+        row('2024/2025', 'no', 8, otherCds),
+      ],
       sumOfSchede,
       {},
       0,
