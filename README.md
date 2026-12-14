@@ -33,7 +33,7 @@ Follow these instructions to run the project locally.
 
 ### 🛠 Prerequisites
 
-- **Node.js** (tested with Node v24.11.1; other recent 24.x versions should work)
+- **Node.js** 24.15 or later (CI runs on Node v24.22.1)
 - **Angular CLI**
 - A running instance of the compatible backend
 
