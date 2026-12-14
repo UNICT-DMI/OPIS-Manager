@@ -12,7 +12,7 @@
   >
     <opis-icon iconName="info" />
   </button>
-  <div [id]="panelId" class="v-info-panel" [hidden]="!open()">
+  <div [id]="panelId" class="v-info-panel" [style.left.px]="shift()" [hidden]="!open()">
     <p><strong>V1</strong>: come lo studente vede il corso.</p>
     <p><strong>V2</strong>: come lo studente vede il docente.</p>
     <p><strong>V3</strong>: come il docente interagisce con lo studente.</p>

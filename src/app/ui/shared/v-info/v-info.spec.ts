@@ -13,7 +13,10 @@ describe('VInfo', () => {
     await fixture.whenStable();
   });
 
-  afterEach(() => fixture.nativeElement.remove());
+  afterEach(() => {
+    fixture.nativeElement.remove();
+    vi.restoreAllMocks();
+  });
 
   it('[V-INFO]: explains V1, V2 and V3 on hover, focus and click', async () => {
     const page: HTMLElement = fixture.nativeElement;
@@ -70,5 +73,25 @@ describe('VInfo', () => {
     vi.useRealTimers();
     await render();
     expect(panel().hidden).toBe(true);
+  });
+
+  it('[V-INFO]: moves the panel left when it would run past the viewport', async () => {
+    const panel = (): HTMLElement => fixture.nativeElement.querySelector('.v-info-panel');
+    const button = fixture.nativeElement.querySelector('.v-info-btn') as HTMLButtonElement;
+    const viewport = document.documentElement.clientWidth || 1024;
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(viewport);
+
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ left: 20 } as DOMRect);
+    button.click();
+    await fixture.whenStable();
+    expect(panel().style.left).toBe('0px');
+
+    button.click();
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ left: viewport - 30 } as DOMRect);
+    button.click();
+    await fixture.whenStable();
+    const left = parseFloat(panel().style.left);
+    expect(left).toBeLessThan(0);
+    expect(viewport - 30 + left).toBeGreaterThanOrEqual(8);
   });
 });

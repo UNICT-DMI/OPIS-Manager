@@ -68,6 +68,12 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
+
+      // the select host has no flex sizing, so without this it shrinks to its label
+      opis-select {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
     }
 
     .academic-year-controls {
