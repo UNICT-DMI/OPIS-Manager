@@ -31,9 +31,6 @@ import { GRAPH_DATA } from '@values/messages.value';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
 import { debounce, distinctUntilChanged, filter, map, share, Subject, timer } from 'rxjs';
 
-/** Quiet window (ms) after the last resize before the graph is considered fully rendered. */
-const GRAPH_SETTLE_MS = 200;
-
 /** Quiet window (ms) after the last keystroke before the search filters the chart. */
 const SEARCH_DEBOUNCE_MS = 1000;
 
@@ -238,25 +235,13 @@ export class CdsSelectedSection {
       const el = this._graphDescrRef()?.nativeElement;
       if (!el) return;
 
-      let settleTimer: ReturnType<typeof setTimeout> | undefined;
-
       const observer = new ResizeObserver(([entry]) => {
         const height = entry.contentRect.height;
-        // Record the height only once the element has stopped resizing, i.e. the
-        // graph has finished loading/rendering. Measuring mid-render would lock in
-        // a transient overshoot that ends up taller than the settled graph.
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(() => {
-          if (height > this.minHeight()) this.minHeight.set(height);
-        }, GRAPH_SETTLE_MS);
+        if (height > this.minHeight()) this.minHeight.set(height);
       });
 
       observer.observe(el);
-
-      onCleanup(() => {
-        clearTimeout(settleTimer);
-        observer.disconnect();
-      });
+      onCleanup(() => observer.disconnect());
     });
   }
 }
