@@ -10,7 +10,6 @@ import { TeachingService } from '@services/teachings/teachings.service';
 import { CdsSelectedSection } from '@sections/cds-selected-section/cds-selected-section';
 import { Disclaimers } from '@cards/disclaimer/disclaimers';
 import { NO_CHOICE_CDS } from '@values/no-choice-cds';
-import { ACADEMIC_YEARS } from '@values/years';
 import { describe, expect, it, vi } from 'vitest';
 import { DepartmentPageComponent } from './department';
 import { of } from 'rxjs';
@@ -18,6 +17,7 @@ import { ChangeDetectionStrategy, Component, input, signal, WritableSignal } fro
 import { CDS } from '@interfaces/cds.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { Department } from '@interfaces/department.interface';
+import { ACADEMIC_YEARS } from '@values/years';
 
 const LATEST_YEAR = ACADEMIC_YEARS[ACADEMIC_YEARS.length - 1];
 
