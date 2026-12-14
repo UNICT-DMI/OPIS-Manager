@@ -181,6 +181,33 @@ describe('GraphResolvers', () => {
     expect(vIndexArg).toBe(1);
   });
 
+  it('cds_year: should pass the teacher lookup to the mapper', () => {
+    const spy = vi.spyOn(GraphMapper, 'toAcademicYearGraph').mockReturnValue({} as unknown as GraphView);
+    const infoCds = mockResource({
+      teachingsByYear: {
+        '2023/2024': [{ id: 1, nome: 'A', anno: 1, schedeopis: { domande: [[1]] } }],
+      },
+      courses: { '2023/2024': [[5, 6, 7]] },
+    });
+    const graphService = {
+      selectedYear: signal('2023/2024'),
+      teachingSearch: signal(''),
+      selectedVIndex: signal(0),
+      elaborateFormulaFor: vi.fn(() => [[0], [[1], [2], [3]]]),
+    };
+    const byVariant = new Map();
+
+    const resolvers = GraphResolvers(
+      infoCds as unknown as CdsArg,
+      mockResource() as unknown as TeachingArg,
+      graphService as unknown as GraphSvcArg,
+      () => byVariant,
+    );
+    resolvers.cds_year();
+
+    expect(spy.mock.lastCall?.[5]).toBe(byVariant);
+  });
+
   it('cds_year: should filter by search query (case-insensitive)', () => {
     const spy = vi.spyOn(GraphMapper, 'toAcademicYearGraph').mockReturnValue({} as unknown as GraphView);
     spy.mockClear();

@@ -44,6 +44,35 @@ describe('DocentiService', () => {
     });
   });
 
+  it('[DOCENTI_BY_VARIANT]: maps every spelling to its teacher once the list loads', async () => {
+    const byVariant = service.docentiByVariant;
+    expect(byVariant().size).toBe(0);
+    await tick();
+
+    httpMock.expectOne(BASE_URL).flush(exampleDocenti);
+
+    await vi.waitFor(async () => {
+      await tick(1);
+      expect(byVariant().get('DARIO ALLEGRA')?.id).toBe('allegra-dario');
+    });
+    expect(byVariant().get('ALLEGRA DARIO')?.id).toBe('allegra-dario');
+    expect(byVariant().get("D'AMICO FABIO")?.id).toBe('damico-fabio');
+  });
+
+  it('[DOCENTI_BY_VARIANT]: stays empty when the list fails to load', async () => {
+    const byVariant = service.docentiByVariant;
+    expect(byVariant().size).toBe(0);
+    await tick();
+
+    httpMock.expectOne(BASE_URL).flush('boom', { status: 500, statusText: 'Server Error' });
+
+    await vi.waitFor(async () => {
+      await tick(1);
+      expect(service.getDocenti().status()).toBe('error');
+    });
+    expect(byVariant().size).toBe(0);
+  });
+
   it('[GET_DOCENTE]: loads the teacher from the id', async () => {
     const id = signal<string | null>('allegra-dario');
     const resource = TestBed.runInInjectionContext(() => service.getDocente(id));

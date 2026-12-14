@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { OpisGroup, OpisGroupType } from '@enums/opis-group.enum';
 import { GraphView } from '@interfaces/graph-config.interface';
 import { BoxAndWiskers, BoxPlotController } from '@sgratzl/chartjs-chart-boxplot';
-import { Chart, ChartConfiguration, ChartData } from 'chart.js';
+import { CartesianScaleOptions, Chart, ChartConfiguration, ChartData, Plugin } from 'chart.js';
+import { toFont } from 'chart.js/helpers';
 import annotationPlugin from 'chartjs-plugin-annotation';
 import { BaseChartDirective } from 'ng2-charts';
 
@@ -11,9 +13,16 @@ const boxDefaults = (Chart.defaults.elements as unknown as Record<string, Record
 boxDefaults['meanRadius'] = 0;
 boxDefaults['outlierRadius'] = 0;
 
+/** Where the sub-label of a category goes, in px from the top-left of the graph box. */
+export interface SubLabelBox {
+  top: number;
+  left: number;
+  width: number;
+}
+
 @Component({
   selector: 'opis-graph',
-  imports: [BaseChartDirective],
+  imports: [BaseChartDirective, RouterLink],
   templateUrl: `./grap.html`,
   styleUrl: './graph.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +43,11 @@ export class Graph implements OnInit {
 
   readonly dataChart = input.required<GraphView>();
   protected coloredDataChart: ChartData;
+
+  protected readonly subLabelBoxes = signal<SubLabelBox[]>([]);
+  protected readonly chartPlugins: Plugin[] = [
+    { id: 'opisSubLabels', afterLayout: (chart) => this.placeSubLabels(chart) },
+  ];
 
   ngOnInit(): void {
     this.addBrandColorToDataset();
@@ -87,6 +101,32 @@ export class Graph implements OnInit {
         backgroundColor: this.hexToRgba(color, 0.6),
       };
     });
+  }
+
+  /**
+   * Lines each sub-label up with the empty second line of its category tick. Runs on every
+   * layout (data change, resize), so the HTML follows the canvas.
+   */
+  private placeSubLabels(chart: Chart): void {
+    const scale = chart.scales['y'];
+    if (!this.dataChart().subLabels || !scale || scale.axis !== 'y') {
+      if (this.subLabelBoxes().length) this.subLabelBoxes.set([]);
+      return;
+    }
+
+    const { ticks, grid } = scale.options as CartesianScaleOptions;
+    const lineHeight = toFont(ticks.font as Parameters<typeof toFont>[0]).lineHeight;
+    const tickLength = grid.display && grid.drawTicks ? (grid.tickLength ?? 0) : 0;
+    const textRight = scale.right - tickLength - ticks.padding;
+    const { offsetLeft, offsetTop } = chart.canvas;
+
+    this.subLabelBoxes.set(
+      scale.ticks.map((_, i) => ({
+        top: offsetTop + scale.getPixelForTick(i) + lineHeight / 2,
+        left: offsetLeft + scale.left,
+        width: Math.max(0, textRight - scale.left),
+      })),
+    );
   }
 
   private setInitOptions(): ChartConfiguration['options'] {
