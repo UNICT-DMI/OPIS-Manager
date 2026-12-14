@@ -82,23 +82,50 @@ describe('CdsService', () => {
     await expect(promise).rejects.toThrow('Nessun insegnamento trovato');
   });
 
-  // ── cdsStatsApi ───────────────────────────────────────────────────────────
-  it('[CDS-SERVICE]: should call stats API with correct URL', async () => {
-    const promise = firstValueFrom(service['cdsStatsApi'](exampleCDS.unict_id));
+  // ── cdsCoarseApi ───────────────────────────────────────────────────────────
+  it('[CDS-SERVICE]: should call coarse API with correct URL', async () => {
+    const promise = firstValueFrom(service['cdsCoarseApi'](exampleCDS.unict_id));
 
-    const req = httpMock.expectOne(`${env.api_url}/v2/cds/coarse/${exampleCDS.unict_id}/schedeopis`);
+    const req = httpMock.expectOne(
+      `${env.api_url}/v2/cds/coarse/${exampleCDS.unict_id}/schedeopis`,
+    );
     expect(req.request.method).toBe('GET');
     req.flush([{ insegnamenti: [] }]);
 
     await promise;
   });
 
-  it('[CDS-SERVICE]: should throw when stats API returns empty array', async () => {
-    const promise = firstValueFrom(service['cdsStatsApi'](exampleCDS.unict_id));
+  it('[CDS-SERVICE]: should throw when coarse API returns empty array', async () => {
+    const promise = firstValueFrom(service['cdsCoarseApi'](exampleCDS.unict_id));
 
     httpMock.expectOne(`${env.api_url}/v2/cds/coarse/${exampleCDS.unict_id}/schedeopis`).flush([]);
 
     await expect(promise).rejects.toThrow('Schede OPIS non trovate');
+  });
+
+  // ── getInfoCds ────────────────────────────────────────────────────────────
+  it('[CDS-SERVICE]: should fetch teachings, coarse data and question weights in parallel', async () => {
+    service.cdsSelected.set(exampleCDS);
+    TestBed.tick();
+
+    const teachings = httpMock.expectOne(
+      `${env.api_url}/v2/cds/with-id/${exampleCDS.id}/insegnamenti`,
+    );
+    const coarse = httpMock.expectOne(
+      `${env.api_url}/v2/cds/coarse/${exampleCDS.unict_id}/schedeopis`,
+    );
+    const weights = httpMock.expectOne(`${env.api_url}/v2/domande`);
+
+    teachings.flush([{ id: 1, nome: 'Matematica' }]);
+    coarse.flush([{ anno_accademico: '2024/2025', insegnamenti: [] }]);
+    TestBed.tick();
+    expect(service.getInfoCds.hasValue()).toBe(false);
+
+    weights.flush([{ id: 1, gruppo: 'V1', peso_standard: 1 }]);
+    TestBed.tick();
+    await Promise.resolve();
+
+    expect(service.getInfoCds.value()?.teachingsByYear).toEqual({ '2024/2025': [] });
   });
 
   // ── extractValidSchedeOpis ────────────────────────────────────────────────
