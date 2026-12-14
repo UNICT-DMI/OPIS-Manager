@@ -583,7 +583,7 @@ describe('DepartmentPageComponent route handling', () => {
     expect(deps.mockGraphService.selectedYear()).toBe('2024/2025');
     const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({
-      aa: '2024/2025',
+      aa: LATEST_YEAR,
       cds: String(exampleCDS.id),
       view: 'cds_year',
       year: '2024/2025',
