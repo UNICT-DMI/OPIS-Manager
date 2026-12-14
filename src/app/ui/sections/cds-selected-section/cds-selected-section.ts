@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   EffectRef,
@@ -44,6 +45,7 @@ const SEARCH_DEBOUNCE_MS = 1000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CdsSelectedSection {
+  private readonly _destroyRef = inject(DestroyRef);
   private readonly _cdsService = inject(CdsService);
   private readonly _graphService = inject(GraphService);
   private readonly _teachingService = inject(TeachingService);
@@ -195,7 +197,7 @@ export class CdsSelectedSection {
       .pipe(
         // a term typed just before leaving the view must not come back with it
         filter(() => this._graphService.graphKeySelected() === GraphSelection.YEAR),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this._destroyRef),
       )
       .subscribe((term) => this._graphService.teachingSearch.set(term));
   }
@@ -206,7 +208,7 @@ export class CdsSelectedSection {
         map((term) => term.trim()),
         distinctUntilChanged(),
         filter((term) => term.length > 0),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this._destroyRef),
       )
       .subscribe((term) => this._analytics.trackEvent('search_teaching', { search_term: term }));
   }

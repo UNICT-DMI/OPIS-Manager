@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, beforeEach, expect, vi } from 'vitest';
 import { NgxSliderModule } from '@angular-slider/ngx-slider';
@@ -12,11 +12,9 @@ import { YearRangeSelection } from '@interfaces/year-range.interface';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class MockNgxSlider {
-  readonly value = input<number>();
-  readonly highValue = input<number>();
+  readonly value = model<number>();
+  readonly highValue = model<number>();
   readonly options = input<unknown>();
-  readonly valueChange = output<number>();
-  readonly highValueChange = output<number>();
 }
 
 const YEARS = ['2013/2014', '2014/2015', '2015/2016', '2016/2017'];

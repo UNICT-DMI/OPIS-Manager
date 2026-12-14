@@ -9,7 +9,7 @@
 - Charts: ng2-charts + chart.js 4, boxplot plugin (@sgratzl/chartjs-chart-boxplot), chartjs-plugin-annotation
 - UI extras: @angular/cdk, @angular-slider/ngx-slider (year range), gsap (animations)
 - Tooling: Angular CLI 21 / @angular/build, Vitest (unit tests), ESLint 9 + @angular-eslint, Prettier
-- Node 24+
+- Node 24.15+
 
 ## System context
 
