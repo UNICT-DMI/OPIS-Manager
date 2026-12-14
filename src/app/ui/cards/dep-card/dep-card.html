@@ -1,5 +1,9 @@
 <article class="cards department" [id]="department().unict_id">
-  <a (click)="saveInfo()" [routerLink]="'department/' + detailUrl">
+  <a
+    (click)="trackSelection()"
+    [routerLink]="'department/' + detailUrl"
+    [queryParams]="{ aa: department().anno_accademico }"
+  >
     <div class="wrappers-icon">
       <opis-icon [iconName]="department().icon ?? ''" />
     </div>

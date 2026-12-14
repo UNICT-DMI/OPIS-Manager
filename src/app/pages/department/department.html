@@ -1,5 +1,14 @@
 <section id="department-page">
-  @if (department() !== null) {
+  @if (isDepartmentLoading()) {
+    <section id="cds" class="wrapper loading">
+      <opis-loader />
+    </section>
+  } @else if (departmentNotFound()) {
+    <section class="wrapper department-not-found">
+      <h3>Dipartimento non trovato</h3>
+      <a routerLink="/">Torna ai dipartimenti</a>
+    </section>
+  } @else if (department() !== null) {
     <section id="cds" class="wrapper" [class.loading]="cdsList.isLoading()">
       @if (cdsList.isLoading()) {
         <opis-loader />

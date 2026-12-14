@@ -6,11 +6,9 @@ import {
   EffectRef,
   inject,
   OnDestroy,
-  OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Department } from '@interfaces/department.interface';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DepartmentsService } from '@services/departments/departments.service';
 import { CdsService } from '@services/cds/cds.service';
 import { CDS } from '@interfaces/cds.interface';
@@ -36,12 +34,12 @@ const VALID_VIEWS: ReadonlySet<GraphSelectionType> = new Set<GraphSelectionType>
 
 @Component({
   selector: 'opis-department',
-  imports: [Loader, IconComponent, CdsSelectedSection, Disclaimers],
+  imports: [Loader, IconComponent, CdsSelectedSection, Disclaimers, RouterLink],
   templateUrl: './department.html',
   styleUrl: './department.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DepartmentPageComponent implements OnInit, OnDestroy {
+export class DepartmentPageComponent implements OnDestroy {
   private readonly _departmentService = inject(DepartmentsService);
   private readonly _cdsService = inject(CdsService);
   private readonly _questionService = inject(QuestionService);
@@ -51,7 +49,12 @@ export class DepartmentPageComponent implements OnInit, OnDestroy {
   private readonly _router = inject(Router);
   private readonly _analytics = inject(AnalyticsService);
 
-  private readonly departmentData = signal<Department | null>(null);
+  private readonly _departmentSlug = this._route.snapshot.paramMap.get('depsName') ?? '';
+  private readonly _departmentYear = this.departmentYearFromRoute();
+  private readonly _departmentResource = this._departmentService.getDepartmentBySlug(() => ({
+    slug: this._departmentSlug,
+    year: this._departmentYear,
+  }));
   private readonly _cdsRestored = signal(false);
   private readonly _pendingTeachingId = signal<number | null>(null);
 
@@ -59,14 +62,23 @@ export class DepartmentPageComponent implements OnInit, OnDestroy {
   protected readonly GroupsDisclaimers = OpisGroup_Disclaimers;
 
   protected readonly isCdsSelected = computed<boolean>(() => this.cds().id !== NO_SELECTION_CDS_ID);
-  protected readonly department = computed(() => this.departmentData() ?? null);
+  protected readonly department = computed(() =>
+    this._departmentResource.hasValue() ? this._departmentResource.value() : null,
+  );
+  protected readonly isDepartmentLoading = this._departmentResource.isLoading;
+  protected readonly departmentNotFound = computed(() => {
+    const status = this._departmentResource.status();
+    return status === 'error' || (status === 'resolved' && this.department() === null);
+  });
   protected readonly cds = computed(() => this._cdsService.cdsSelected() ?? this.NO_CHOICE_VALUE);
-  protected cdsList = this._departmentService.getCdsDepartment(this.departmentData);
+  protected cdsList = this._departmentService.getCdsDepartment(this.department);
 
   protected readonly graphBtns = computed(this._graphService.graphBtns);
   protected readonly isLoading = this._cdsService.isLoading;
 
   constructor() {
+    this._departmentService.selectedYear.set(this._departmentYear);
+    this.publishCurrentDepartment();
     this.retrieveQuestions();
     this.restoreViewAndSubStateFromRoute();
     this.restoreCdsFromRoute();
@@ -74,14 +86,30 @@ export class DepartmentPageComponent implements OnInit, OnDestroy {
     this.syncRouteWithState();
   }
 
-  ngOnInit(): void {
-    this.retrieveDepartmentInfo();
-  }
-
   ngOnDestroy(): void {
-    localStorage.removeItem('department');
+    this.resetSelectionState();
     this._cdsService.cdsSelected.set(this.NO_CHOICE_VALUE);
     this._departmentService.currentDepartment.set(null);
+  }
+
+  /** `aa` is the academic year of the department record: department and CDS ids differ per year. */
+  private departmentYearFromRoute(): AcademicYear {
+    const aa = this._route.snapshot.queryParamMap.get('aa');
+    return aa && (ACADEMIC_YEARS as readonly string[]).includes(aa)
+      ? (aa as AcademicYear)
+      : this._departmentService.selectedYear();
+  }
+
+  private publishCurrentDepartment(): EffectRef {
+    return effect(() => this._departmentService.currentDepartment.set(this.department()));
+  }
+
+  private resetSelectionState(): void {
+    this._graphService.graphKeySelected.set(GraphSelection.YEAR);
+    this._graphService.selectedYear.set(null);
+    this._graphService.selectedVIndex.set(0);
+    this._graphService.teachingSearch.set('');
+    this._teachingService.selectedTeaching.set(null);
   }
 
   private retrieveQuestions(): void {
@@ -92,16 +120,6 @@ export class DepartmentPageComponent implements OnInit, OnDestroy {
         next: () => console.log('[LOG RESP] ==> Domande salvate con successo!'),
         error: (error) => console.warn(error),
       });
-  }
-
-  private retrieveDepartmentInfo(): void {
-    const rawDepartment = localStorage.getItem('department');
-    if (!rawDepartment)
-      throw new Error('Impossibile recuperare le info del dipartimento selezionato'); // todo ritorno in home dopo tot secondi
-
-    const correctDepFormat = JSON.parse(rawDepartment);
-    this.departmentData.set(correctDepFormat);
-    this._departmentService.currentDepartment.set(correctDepFormat);
   }
 
   private restoreViewAndSubStateFromRoute(): void {
@@ -170,7 +188,14 @@ export class DepartmentPageComponent implements OnInit, OnDestroy {
 
       let params: Record<string, string | null>;
       if (!hasCds) {
-        params = { cds: null, view: null, year: null, search: null, teaching: null };
+        params = {
+          aa: this._departmentYear,
+          cds: null,
+          view: null,
+          year: null,
+          search: null,
+          teaching: null,
+        };
       } else {
         const teachingValue = teaching
           ? String(teaching.id)
@@ -178,6 +203,7 @@ export class DepartmentPageComponent implements OnInit, OnDestroy {
             ? String(pendingTeaching)
             : null;
         params = {
+          aa: this._departmentYear,
           cds: String(cds.id),
           view,
           year: view === GraphSelection.YEAR && year ? year : null,
@@ -197,11 +223,7 @@ export class DepartmentPageComponent implements OnInit, OnDestroy {
 
   protected selectCds(newCds: CDS): void {
     if (newCds.id === NO_SELECTION_CDS_ID) {
-      this.selectGraphType('cds_year');
-      this._graphService.selectedYear.set(null);
-      this._graphService.selectedVIndex.set(0);
-      this._graphService.teachingSearch.set('');
-      this._teachingService.selectedTeaching.set(null);
+      this.resetSelectionState();
     } else {
       this._analytics.trackEvent('select_cds', {
         cds_id: newCds.id,

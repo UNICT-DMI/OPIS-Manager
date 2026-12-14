@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, ResourceRef, signal, WritableSignal } from '@angular/core';
+import { inject, Injectable, ResourceRef, Signal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { env } from '@env';
 import { CDS } from '@interfaces/cds.interface';
@@ -7,6 +7,7 @@ import { Department } from '@interfaces/department.interface';
 import { DELAY_API_MS } from '@values/delay-api';
 import { UNICT_ID_DEPARTMENT_MAP } from '@values/deps-id-unict';
 import { DEPARTMENT_ICONS } from '@values/icons-deps';
+import { departmentSlug } from '@utils/strings.utils';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
 import { delay, map, Observable, of } from 'rxjs';
 
@@ -51,7 +52,20 @@ export class DepartmentsService {
     });
   }
 
-  getCdsDepartment(department: WritableSignal<Department | null>): ResourceRef<CDS[] | undefined> {
+  /** Resolves to `null` when no department of that year has the given slug. */
+  getDepartmentBySlug(
+    params: () => { slug: string; year: AcademicYear } | undefined,
+  ): ResourceRef<Department | null | undefined> {
+    return rxResource({
+      params,
+      stream: ({ params }) =>
+        this.departmentsApi(params.year).pipe(
+          map((deps) => deps.find((dep) => departmentSlug(dep.nome) === params.slug) ?? null),
+        ),
+    });
+  }
+
+  getCdsDepartment(department: Signal<Department | null>): ResourceRef<CDS[] | undefined> {
     return rxResource({
       params: () => department(),
       stream: ({ params }) => {

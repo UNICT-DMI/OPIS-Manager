@@ -16,6 +16,7 @@ import { of } from 'rxjs';
 import { ChangeDetectionStrategy, Component, input, signal, WritableSignal } from '@angular/core';
 import { CDS } from '@interfaces/cds.interface';
 import { Teaching } from '@interfaces/teaching.interface';
+import { Department } from '@interfaces/department.interface';
 
 @Component({
   selector: 'opis-cds-selected-section',
@@ -33,6 +34,25 @@ class MockDisclaimers {
   readonly disclaimers = input<unknown[]>([]);
 }
 
+type MockDepartmentResource = {
+  value: WritableSignal<Department | null | undefined>;
+  status: WritableSignal<string>;
+  isLoading: WritableSignal<boolean>;
+  hasValue: () => boolean;
+  error: () => null;
+};
+
+const buildDepartmentResource = (department: Department | null): MockDepartmentResource => {
+  const value = signal<Department | null | undefined>(department);
+  return {
+    value,
+    status: signal('resolved'),
+    isLoading: signal(false),
+    hasValue: (): boolean => value() !== undefined,
+    error: (): null => null,
+  };
+};
+
 describe('DepartmentPageComponent', () => {
   let component: DepartmentPageComponent;
   let fixture: ComponentFixture<DepartmentPageComponent>;
@@ -40,6 +60,11 @@ describe('DepartmentPageComponent', () => {
   let mockCdsService: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let mockGraphService: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mockDepartmentsService: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mockTeachingService: any;
+  let departmentResource: MockDepartmentResource;
 
   const mockDepartment = exampleDepartment;
   const mockCDS = exampleCDS;
@@ -53,9 +78,12 @@ describe('DepartmentPageComponent', () => {
       status: (): string => 'success',
     };
 
-    const mockDepartmentsService = {
+    departmentResource = buildDepartmentResource(mockDepartment);
+    mockDepartmentsService = {
       getCdsDepartment: vi.fn(() => mockResource),
+      getDepartmentBySlug: vi.fn(() => departmentResource),
       currentDepartment: signal(null),
+      selectedYear: signal('2024/2025'),
     };
 
     mockCdsService = {
@@ -77,12 +105,9 @@ describe('DepartmentPageComponent', () => {
       loadQuestionsWeights: vi.fn(() => of(null)),
     };
 
-    const mockTeachingService = {
+    mockTeachingService = {
       selectedTeaching: signal(null),
     };
-
-    vi.spyOn(Storage.prototype, 'getItem').mockReturnValue(JSON.stringify(mockDepartment));
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(vi.fn());
 
     await TestBed.configureTestingModule({
       imports: [DepartmentPageComponent],
@@ -108,16 +133,51 @@ describe('DepartmentPageComponent', () => {
 
   it('[DEPARTMENT]: created', () => expect(component).toBeTruthy());
 
-  it('[DEPARTMENT]: should initialize department from localStorage on ngOnInit', () => {
-    component.ngOnInit();
+  it('[DEPARTMENT]: should take the department from the slug resource, without localStorage', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem');
     expect(component['department']()).toEqual(mockDepartment);
+    expect(getItem).not.toHaveBeenCalledWith('department');
   });
 
-  it('[DEPARTMENT]: should throw if no department found in localStorage', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockReturnValueOnce(null);
-    expect(() => component.ngOnInit()).toThrow(
-      'Impossibile recuperare le info del dipartimento selezionato',
-    );
+  it('[DEPARTMENT]: should feed the resolved department to the CDS list resource', () => {
+    const departmentSignal = mockDepartmentsService.getCdsDepartment.mock.calls[0][0];
+    expect(departmentSignal()).toEqual(mockDepartment);
+  });
+
+  it('[DEPARTMENT]: should publish the resolved department to currentDepartment', () => {
+    expect(mockDepartmentsService.currentDepartment()).toEqual(mockDepartment);
+  });
+
+  it('[DEPARTMENT]: should show the loader while the department loads', async () => {
+    departmentResource.value.set(undefined);
+    departmentResource.status.set('loading');
+    departmentResource.isLoading.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component['department']()).toBeNull();
+    expect(fixture.nativeElement.querySelector('opis-loader')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.department-not-found')).toBeNull();
+  });
+
+  it('[DEPARTMENT]: should show "not found" when no department matches the slug', async () => {
+    departmentResource.value.set(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component['departmentNotFound']()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.department-not-found')).not.toBeNull();
+    expect(mockDepartmentsService.currentDepartment()).toBeNull();
+  });
+
+  it('[DEPARTMENT]: should show "not found" when the departments call fails', async () => {
+    departmentResource.value.set(undefined);
+    departmentResource.status.set('error');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component['departmentNotFound']()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.department-not-found')).not.toBeNull();
   });
 
   it('[DEPARTMENT]: should set isCdsSelected to true when a CDS is selected', async () => {
@@ -153,9 +213,21 @@ describe('DepartmentPageComponent', () => {
     expect(mockGraphService.graphKeySelected()).toBe('cds_year');
   });
 
-  it('[DEPARTMENT]: should remove "department" from localStorage on ngOnDestroy', () => {
+  it('[DEPARTMENT]: should reset graph and teaching state on ngOnDestroy', () => {
+    mockGraphService.graphKeySelected.set('teaching_cds');
+    mockGraphService.selectedYear.set('2023/2024');
+    mockGraphService.selectedVIndex.set(2);
+    mockGraphService.teachingSearch.set('algebra');
+    mockTeachingService.selectedTeaching.set({ id: 1 });
+
     component.ngOnDestroy();
-    expect(window.localStorage.removeItem).toHaveBeenCalledWith('department');
+
+    expect(mockGraphService.graphKeySelected()).toBe('cds_year');
+    expect(mockGraphService.selectedYear()).toBeNull();
+    expect(mockGraphService.selectedVIndex()).toBe(0);
+    expect(mockGraphService.teachingSearch()).toBe('');
+    expect(mockTeachingService.selectedTeaching()).toBeNull();
+    expect(mockDepartmentsService.currentDepartment()).toBeNull();
   });
 
   it('[DEPARTMENT]: should reset cdsSelected to NO_CHOICE_VALUE on ngOnDestroy', () => {
@@ -188,12 +260,6 @@ describe('DepartmentPageComponent', () => {
   it('[DEPARTMENT]: should return false for isCdsSelected when no CDS is selected', () => {
     expect(component['isCdsSelected']()).toBe(false);
   });
-
-  it('[DEPARTMENT]: should return null for department before ngOnInit', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockReturnValueOnce(null);
-    const freshFixture = TestBed.createComponent(DepartmentPageComponent);
-    expect(freshFixture.componentInstance['department']()).toBeNull();
-  });
 });
 
 // ─── Route restoration & sync ────────────────────────────────────────────────
@@ -208,13 +274,23 @@ describe('DepartmentPageComponent route handling', () => {
   type BuildSetupResult = {
     cdsListResource: { isLoading: () => boolean; hasValue: () => boolean; value: WritableSignal<CDS[]>; error: () => null; status: () => string };
     infoCdsResource: MockSimpleResource;
-    mockDepartmentsService: { getCdsDepartment: ReturnType<typeof vi.fn>; currentDepartment: WritableSignal<null> };
+    mockDepartmentsService: {
+      getCdsDepartment: ReturnType<typeof vi.fn>;
+      getDepartmentBySlug: ReturnType<typeof vi.fn>;
+      currentDepartment: WritableSignal<Department | null>;
+      selectedYear: WritableSignal<string>;
+    };
     mockCdsService: { cdsSelected: WritableSignal<CDS>; getInfoCds: MockSimpleResource; isLoading: WritableSignal<boolean> };
     mockGraphService: { graphKeySelected: WritableSignal<string>; graphBtns: WritableSignal<never[]>; manageGraphSelection: ReturnType<typeof vi.fn>; selectedYear: WritableSignal<string | null>; selectedVIndex: WritableSignal<number>; teachingSearch: WritableSignal<string> };
     mockQuestionService: { loadQuestionsWeights: ReturnType<typeof vi.fn> };
     mockTeachingService: { selectedTeaching: WritableSignal<Teaching | null> };
     mockRouter: { navigate: ReturnType<typeof vi.fn> };
-    mockRoute: { snapshot: { queryParamMap: { get: (key: string) => string | null } } };
+    mockRoute: {
+      snapshot: {
+        paramMap: { get: (key: string) => string | null };
+        queryParamMap: { get: (key: string) => string | null };
+      };
+    };
   };
 
   const buildSetup = (queryParams: Record<string, string>, cdsListValue: CDS[] = []): BuildSetupResult => {
@@ -233,9 +309,12 @@ describe('DepartmentPageComponent route handling', () => {
       status: (): string => 'success',
     };
 
+    const departmentResource = buildDepartmentResource(exampleDepartment);
     const mockDepartmentsService = {
       getCdsDepartment: vi.fn(() => cdsListResource),
-      currentDepartment: signal(null),
+      getDepartmentBySlug: vi.fn(() => departmentResource),
+      currentDepartment: signal<Department | null>(null),
+      selectedYear: signal('2024/2025'),
     };
     const mockCdsService = {
       cdsSelected: signal<CDS>(NO_CHOICE_CDS),
@@ -256,13 +335,14 @@ describe('DepartmentPageComponent route handling', () => {
     const mockRouter = { navigate: vi.fn(() => Promise.resolve(true)) };
     const mockRoute = {
       snapshot: {
+        paramMap: {
+          get: (key: string): string | null => (key === 'depsName' ? 'matematica_e_informatica' : null),
+        },
         queryParamMap: { get: (key: string): string | null => queryParams[key] ?? null },
       },
     };
 
     vi.restoreAllMocks();
-    vi.spyOn(Storage.prototype, 'getItem').mockReturnValue(JSON.stringify(exampleDepartment));
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => undefined);
 
     return {
       cdsListResource,
@@ -447,5 +527,55 @@ describe('DepartmentPageComponent route handling', () => {
     await fixture.whenStable();
 
     expect(deps.mockTeachingService.selectedTeaching()).toEqual(teaching);
+  });
+
+  const slugParamsOf = (
+    deps: ReturnType<typeof buildSetup>,
+  ): { slug: string; year: string } | undefined =>
+    (deps.mockDepartmentsService.getDepartmentBySlug.mock.calls[0] as unknown as [() => { slug: string; year: string }])[0]();
+
+  it('[DEPARTMENT-ROUTE]: should resolve the department from the slug and the aa param', async () => {
+    const deps = buildSetup({ aa: '2023/2024' });
+    await createFixture(deps);
+    expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: '2023/2024' });
+    expect(deps.mockDepartmentsService.selectedYear()).toBe('2023/2024');
+  });
+
+  it('[DEPARTMENT-ROUTE]: should fall back to the selected year when aa is missing or invalid', async () => {
+    const deps = buildSetup({ aa: '1999/2000' });
+    await createFixture(deps);
+    expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: '2024/2025' });
+    expect(deps.mockDepartmentsService.selectedYear()).toBe('2024/2025');
+  });
+
+  it('[DEPARTMENT-ROUTE]: should restore cds, view and year from a deep link', async () => {
+    const deps = buildSetup(
+      { cds: String(exampleCDS.id), view: 'cds_year', year: '2024/2025' },
+      [exampleCDS],
+    );
+    const fixture = await createFixture(deps);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(deps.mockCdsService.cdsSelected().id).toBe(exampleCDS.id);
+    expect(deps.mockGraphService.graphKeySelected()).toBe('cds_year');
+    expect(deps.mockGraphService.selectedYear()).toBe('2024/2025');
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    expect(lastCall?.[1]?.queryParams).toMatchObject({
+      aa: '2024/2025',
+      cds: String(exampleCDS.id),
+      view: 'cds_year',
+      year: '2024/2025',
+    });
+  });
+
+  it('[DEPARTMENT-ROUTE]: syncRouteWithState should write aa also when no CDS is selected', async () => {
+    const deps = buildSetup({ aa: '2023/2024' }, [exampleCDS]);
+    const fixture = await createFixture(deps);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
+    expect(lastCall?.[1]?.queryParams).toMatchObject({ aa: '2023/2024', cds: null });
   });
 });
