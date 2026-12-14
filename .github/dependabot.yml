@@ -13,12 +13,14 @@ updates:
         applies-to: security-updates
         update-types: [minor, patch]
     ignore:
-      # Angular majors go through `ng update`
+      # Angular majors go through `ng update`, ngx-slider majors follow them
       - dependency-name: '@angular/*'
         update-types: ['version-update:semver-major']
       - dependency-name: '@angular-eslint/*'
         update-types: ['version-update:semver-major']
       - dependency-name: angular-eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-slider/*'
         update-types: ['version-update:semver-major']
       # Angular pins the supported TypeScript range, bump it with Angular
       - dependency-name: typescript
