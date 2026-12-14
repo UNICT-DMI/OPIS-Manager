@@ -60,7 +60,7 @@
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-prettier": "5.5.4",
-    "eslint-plugin-unicorn": "62.0.0",
+    "eslint-plugin-unicorn": "80.0.0",
     "jsdom": "27.1.0",
     "typescript": "5.9.2",
     "vite-tsconfig-paths": "6.0.4",
