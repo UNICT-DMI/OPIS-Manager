@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   EffectRef,
@@ -40,6 +41,7 @@ const VALID_VIEWS: ReadonlySet<GraphSelectionType> = new Set<GraphSelectionType>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DepartmentPageComponent implements OnDestroy {
+  private readonly _destroyRef = inject(DestroyRef);
   private readonly _departmentService = inject(DepartmentsService);
   private readonly _cdsService = inject(CdsService);
   private readonly _questionService = inject(QuestionService);
@@ -121,7 +123,7 @@ export class DepartmentPageComponent implements OnDestroy {
   private retrieveQuestions(): void {
     this._questionService
       .loadQuestionsWeights()
-      .pipe(takeUntilDestroyed())
+      .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
         next: () => console.log('[LOG RESP] ==> Domande salvate con successo!'),
         error: (error) => console.warn(error),
