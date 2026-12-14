@@ -28,10 +28,13 @@ import { typedKeys } from '@utils/object-helpers.utils';
 import { GraphResolvers, SelectorResolvers } from '@values/graph-resolvers/graph-resolvers.value';
 import { GRAPH_DATA } from '@values/messages.value';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
-import { debounceTime, distinctUntilChanged, filter, map, Subject } from 'rxjs';
+import { debounce, distinctUntilChanged, filter, map, share, Subject, timer } from 'rxjs';
 
 /** Quiet window (ms) after the last resize before the graph is considered fully rendered. */
 const GRAPH_SETTLE_MS = 200;
+
+/** Quiet window (ms) after the last keystroke before the search filters the chart. */
+const SEARCH_DEBOUNCE_MS = 1000;
 
 @Component({
   selector: 'opis-cds-selected-section',
@@ -46,7 +49,12 @@ export class CdsSelectedSection {
   private readonly _teachingService = inject(TeachingService);
   private readonly _analytics = inject(AnalyticsService);
 
-  private readonly _searchTracking$ = new Subject<string>();
+  private readonly _searchInput$ = new Subject<string>();
+  // Clearing the field skips the wait, so the full chart comes back at once.
+  private readonly _debouncedSearch$ = this._searchInput$.pipe(
+    debounce((term) => timer(term.trim() ? SEARCH_DEBOUNCE_MS : 0)),
+    share(),
+  );
 
   private readonly _graphDescrRef = viewChild<ElementRef>('graphDesc');
 
@@ -71,6 +79,7 @@ export class CdsSelectedSection {
   constructor() {
     this.resetTeachingGraph();
     this.trackMinHeight();
+    this.applyTeachingSearch();
     this.trackTeachingSearch();
   }
 
@@ -178,15 +187,22 @@ export class CdsSelectedSection {
   }
 
   protected onSearchInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this._graphService.teachingSearch.set(value);
-    this._searchTracking$.next(value);
+    this._searchInput$.next((event.target as HTMLInputElement).value);
+  }
+
+  private applyTeachingSearch(): void {
+    this._debouncedSearch$
+      .pipe(
+        // a term typed just before leaving the view must not come back with it
+        filter(() => this._graphService.graphKeySelected() === GraphSelection.YEAR),
+        takeUntilDestroyed(),
+      )
+      .subscribe((term) => this._graphService.teachingSearch.set(term));
   }
 
   private trackTeachingSearch(): void {
-    this._searchTracking$
+    this._debouncedSearch$
       .pipe(
-        debounceTime(600),
         map((term) => term.trim()),
         distinctUntilChanged(),
         filter((term) => term.length > 0),

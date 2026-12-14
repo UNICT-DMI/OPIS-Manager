@@ -213,6 +213,66 @@ describe('GraphResolvers', () => {
     const [teachingsArg] = spy.mock.calls[0];
     expect((teachingsArg as { id: number }[]).map((t) => t.id)).toEqual([1]);
   });
+
+  /** Runs cds_year and returns the arguments it passed to toAcademicYearGraph. */
+  const resolveYear = (
+    teachings: object[],
+    search: string,
+  ): Parameters<typeof GraphMapper.toAcademicYearGraph> => {
+    const spy = vi
+      .spyOn(GraphMapper, 'toAcademicYearGraph')
+      .mockReturnValue({} as unknown as GraphView);
+    spy.mockClear();
+    const graphService = {
+      selectedYear: signal('2023/2024'),
+      teachingSearch: signal(search),
+      selectedVIndex: signal(0),
+      elaborateFormulaFor: vi.fn(() => [
+        [0, 0, 0],
+        [[1], [2], [3]],
+      ]),
+    };
+    GraphResolvers(
+      mockResource({
+        teachingsByYear: { '2023/2024': teachings },
+        courses: { '2023/2024': [[1, 2, 3]] },
+      }) as unknown as CdsArg,
+      mockResource() as unknown as TeachingArg,
+      graphService as unknown as GraphSvcArg,
+    ).cds_year();
+    return spy.mock.calls[0];
+  };
+
+  it('cds_year: should filter by teacher name, words in any order', () => {
+    const [teachingsArg] = resolveYear(
+      [
+        { id: 1, nome: 'Fisica', anno: 1, docente: 'ROSSI MARIO', schedeopis: { domande: [[1]] } },
+        {
+          id: 2,
+          nome: 'Algebra',
+          anno: 1,
+          docente: 'BIANCHI LUCA',
+          schedeopis: { domande: [[1]] },
+        },
+      ],
+      'mario rossi',
+    );
+    expect((teachingsArg as { id: number }[]).map((t) => t.id)).toEqual([1]);
+  });
+
+  it('cds_year: should scale colours on the whole year, not on the search results', () => {
+    const [teachingsArg, , , , domainArg] = resolveYear(
+      [
+        { id: 1, nome: 'Fisica', anno: 1, schedeopis: { domande: [[1]], totale_schede: 10 } },
+        { id: 2, nome: 'Algebra', anno: 1, schedeopis: { domande: [[1]], totale_schede: 50 } },
+        { id: 3, nome: 'Chimica', anno: 1, schedeopis: { domande: [[1]], totale_schede: 100 } },
+        { id: 4, nome: 'NoSchede', anno: 1, schedeopis: { domande: null, totale_schede: 500 } },
+      ],
+      'algebra',
+    );
+    expect((teachingsArg as { id: number }[]).map((t) => t.id)).toEqual([2]);
+    expect(domainArg).toEqual({ min: 10, max: 100 });
+  });
 });
 
 // ─── SelectorResolvers ────────────────────────────────────────────────────────

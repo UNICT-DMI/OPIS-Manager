@@ -5,6 +5,7 @@ import { GraphMapper } from '@mappers/graph.mapper';
 import { CdsService } from '@services/cds/cds.service';
 import { GraphService } from '@services/graph/graph.service';
 import { TeachingService } from '@services/teachings/teachings.service';
+import { matchesTeachingSearch } from '@utils/strings.utils';
 import { AcademicYear } from '../years';
 
 export function GraphResolvers(
@@ -32,13 +33,16 @@ export function GraphResolvers(
       const year = graphService?.selectedYear();
       if (!data || !year) return null;
 
-      const search = graphService!.teachingSearch().trim().toUpperCase();
+      const search = graphService!.teachingSearch();
       const vIndex = graphService!.selectedVIndex();
 
-      const yearTeachings = data.teachingsByYear[year] ?? [];
+      const yearTeachings = (data.teachingsByYear[year] ?? []).filter(
+        (t) => t.schedeopis?.domande != null,
+      );
+      // Colours are scaled on the whole year, so searching doesn't recolour the bars.
+      const schedeDomain = GraphMapper.schedeDomain(yearTeachings);
       const teachings = yearTeachings
-        .filter((t) => t.schedeopis?.domande != null)
-        .filter((t) => !search || t.nome.toUpperCase().includes(search))
+        .filter((t) => matchesTeachingSearch(t, search))
         .sort((a, b) => {
           if (a.anno !== b.anno) return a.anno < b.anno ? -1 : 1;
           return a.nome.localeCompare(b.nome);
@@ -51,7 +55,7 @@ export function GraphResolvers(
       const values = valuesPerV[vIndex] ?? [];
       const cdsMean = data.courses[year]?.[0]?.[vIndex] ?? null;
 
-      return GraphMapper.toAcademicYearGraph(teachings, values, cdsMean, vIndex);
+      return GraphMapper.toAcademicYearGraph(teachings, values, cdsMean, vIndex, schedeDomain);
     },
     cds_boxplot: (): GraphView | null => {
       const data = infoCds.value();
@@ -74,7 +78,10 @@ export function SelectorResolvers(
   infoCds: CdsService['getInfoCds'],
   availableYears: Signal<AcademicYear[]>,
 ): Record<Exclude<GraphSelectionType, 'cds_general'>, () => SelectOption[]> {
-  const yearOptions = (): { value: AcademicYear; label: AcademicYear; }[] => availableYears().map((y) => ({ value: y, label: y })).reverse();
+  const yearOptions = (): { value: AcademicYear; label: AcademicYear }[] =>
+    availableYears()
+      .map((y) => ({ value: y, label: y }))
+      .reverse();
 
   return {
     teaching_cds: () =>

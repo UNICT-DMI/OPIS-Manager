@@ -9,6 +9,7 @@ import { Teaching } from '@interfaces/teaching.interface';
 import { GraphMapper } from '@mappers/graph.mapper';
 import { GraphService } from '@services/graph/graph.service';
 import { DELAY_API_MS } from '@values/delay-api';
+import { NO_SELECTION_CDS_ID } from '@values/no-choice-cds';
 import { AcademicYear } from '@values/years';
 import { delay, forkJoin, map, Observable, throwError } from 'rxjs';
 
@@ -77,10 +78,13 @@ export class CdsService {
     return result;
   }
 
-  readonly getInfoCds = rxResource<AllCdsInfoResp, CDS | null>({
-    params: this.cdsSelected,
+  readonly getInfoCds = rxResource<AllCdsInfoResp, CDS | undefined>({
+    params: () => {
+      const cds = this.cdsSelected();
+      return cds && cds.id !== NO_SELECTION_CDS_ID ? cds : undefined;
+    },
     stream: ({ params }) => {
-      if (!params?.id || !params?.unict_id) {
+      if (!params.id || !params.unict_id) {
         return throwError(() => new Error('Id or Unict_id missing!'));
       }
 
