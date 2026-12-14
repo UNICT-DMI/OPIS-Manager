@@ -4,12 +4,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { env } from '@env';
 import { CDS } from '@interfaces/cds.interface';
 import { Department } from '@interfaces/department.interface';
-import { DELAY_API_MS } from '@values/delay-api';
 import { UNICT_ID_DEPARTMENT_MAP } from '@values/deps-id-unict';
 import { DEPARTMENT_ICONS } from '@values/icons-deps';
 import { departmentSlug } from '@utils/strings.utils';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
-import { delay, map, Observable, of } from 'rxjs';
+import { map, Observable, of } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class DepartmentsService {
@@ -35,14 +34,13 @@ export class DepartmentsService {
           };
         }),
       ),
-      delay(DELAY_API_MS),
     );
   }
 
   private cdsOfDepartmentApi(department: number): Observable<CDS[]> {
     const url = `${this.BASE_URL}/with-id/` + department + '/cds';
 
-    return this._http.get<CDS[]>(url).pipe(delay(DELAY_API_MS));
+    return this._http.get<CDS[]>(url);
   }
 
   getDepartmentByYear(): ResourceRef<Department[] | undefined> {
