@@ -1,7 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, withHashLocation, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  RouteReuseStrategy,
+  withHashLocation,
+  withInMemoryScrolling,
+} from '@angular/router';
 import { routes } from './app.routes';
+import { UrlDrivenReuseStrategy } from './url-driven-reuse.strategy';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 
 export const appConfig: ApplicationConfig = {
@@ -16,6 +22,7 @@ export const appConfig: ApplicationConfig = {
         anchorScrolling: 'enabled',
       }),
     ),
+    { provide: RouteReuseStrategy, useClass: UrlDrivenReuseStrategy },
     provideCharts(withDefaultRegisterables()),
   ],
 };

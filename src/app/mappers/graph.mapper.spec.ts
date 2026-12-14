@@ -126,6 +126,20 @@ describe('GraphMapper', () => {
     });
   });
 
+  describe('schedeDomain', () => {
+    it('[SCHEDE_DOMAIN]: returns null for no teachings', () =>
+      expect(GraphMapper.schedeDomain([])).toBeNull());
+
+    it('[SCHEDE_DOMAIN]: returns min and max schede, missing schede counted as 0', () => {
+      const teachings = [
+        { schedeopis: { totale_schede: 30 } },
+        { schedeopis: { totale_schede: 7 } },
+        { schedeopis: null },
+      ] as unknown as Teaching[];
+      expect(GraphMapper.schedeDomain(teachings)).toEqual({ min: 0, max: 30 });
+    });
+  });
+
   describe('toAcademicYearGraph', () => {
     type AnnotationOptions = { plugins?: { annotation?: { annotations?: Record<string, { xMin?: number }> } } };
     const makeTeaching = (overrides: Partial<Teaching> = {}): Teaching =>
@@ -194,6 +208,54 @@ describe('GraphMapper', () => {
       const graph = GraphMapper.toAcademicYearGraph(teachings, [1, 2], null, 0);
       const colors = graph.data.datasets[0].backgroundColor as string[];
       expect(colors[0]).toBe(colors[1]);
+    });
+
+    it('[TO_ACADEMIC_YEAR_GRAPH]: a single teaching at the domain min is yellow, not green', () => {
+      const teaching = makeTeaching({ schedeopis: { totale_schede: 10 } as SchedaOpis });
+      const graph = GraphMapper.toAcademicYearGraph([teaching], [1], null, 0, {
+        min: 10,
+        max: 100,
+      });
+      expect(graph.data.datasets[0].backgroundColor).toEqual(['rgba(255, 200, 45, 1)']);
+    });
+
+    it('[TO_ACADEMIC_YEAR_GRAPH]: a single teaching at the domain max is green', () => {
+      const teaching = makeTeaching({ schedeopis: { totale_schede: 100 } as SchedaOpis });
+      const graph = GraphMapper.toAcademicYearGraph([teaching], [1], null, 0, {
+        min: 10,
+        max: 100,
+      });
+      expect(graph.data.datasets[0].backgroundColor).toEqual(['rgba(0, 121, 107, 1)']);
+    });
+
+    it('[TO_ACADEMIC_YEAR_GRAPH]: a teaching keeps its colour when shown alone with the full domain', () => {
+      const teachings = [10, 50, 100].map((n, i) =>
+        makeTeaching({ id: i, schedeopis: { totale_schede: n } as SchedaOpis }),
+      );
+      const full = GraphMapper.toAcademicYearGraph(teachings, [1, 2, 3], null, 0);
+      const alone = GraphMapper.toAcademicYearGraph(
+        [teachings[1]],
+        [2],
+        null,
+        0,
+        GraphMapper.schedeDomain(teachings),
+      );
+      const fullColors = full.data.datasets[0].backgroundColor as string[];
+      expect(alone.data.datasets[0].backgroundColor).toEqual([fullColors[1]]);
+    });
+
+    it('[TO_ACADEMIC_YEAR_GRAPH]: counts outside the domain are clamped to its colours', () => {
+      const teachings = [5, 200].map((n, i) =>
+        makeTeaching({ id: i, schedeopis: { totale_schede: n } as SchedaOpis }),
+      );
+      const graph = GraphMapper.toAcademicYearGraph(teachings, [1, 2], null, 0, {
+        min: 10,
+        max: 100,
+      });
+      expect(graph.data.datasets[0].backgroundColor).toEqual([
+        'rgba(255, 200, 45, 1)',
+        'rgba(0, 121, 107, 1)',
+      ]);
     });
 
     it('[TO_ACADEMIC_YEAR_GRAPH]: label includes nome_modulo and canale when both present', () => {
