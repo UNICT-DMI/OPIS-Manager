@@ -18,6 +18,7 @@ import { YearRangeSelection } from '@interfaces/year-range.interface';
 import { YearStats } from '@sections/year-stats/year-stats';
 import { AnalyticsService } from '@services/analytics/analytics.service';
 import { CdsService } from '@services/cds/cds.service';
+import { DocentiService } from '@services/docenti/docenti.service';
 import { GraphService } from '@services/graph/graph.service';
 import { TeachingService } from '@services/teachings/teachings.service';
 import { Graph } from '@shared-ui/graph/graph';
@@ -31,9 +32,6 @@ import { GraphResolvers, SelectorResolvers } from '@values/graph-resolvers/graph
 import { GRAPH_DATA } from '@values/messages.value';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
 import { debounce, distinctUntilChanged, filter, map, share, Subject, timer } from 'rxjs';
-
-/** Quiet window (ms) after the last resize before the graph is considered fully rendered. */
-const GRAPH_SETTLE_MS = 200;
 
 /** Quiet window (ms) after the last keystroke before the search filters the chart. */
 const SEARCH_DEBOUNCE_MS = 1000;
@@ -51,6 +49,7 @@ export class CdsSelectedSection {
   private readonly _graphService = inject(GraphService);
   private readonly _teachingService = inject(TeachingService);
   private readonly _analytics = inject(AnalyticsService);
+  private readonly _docenti = inject(DocentiService);
 
   private readonly _searchInput$ = new Subject<string>();
   // Clearing the field skips the wait, so the full chart comes back at once.
@@ -128,6 +127,8 @@ export class CdsSelectedSection {
     this.infoCds,
     this.infoTeaching,
     this._graphService,
+    // Read only by the "Per anno" chart, so the teacher list loads only once it is shown.
+    () => this._docenti.docentiByVariant(),
   );
   protected readonly activeGraph = computed<GraphView | null>(() => {
     const graphKey = this._graphService.graphKeySelected();
@@ -239,25 +240,13 @@ export class CdsSelectedSection {
       const el = this._graphDescrRef()?.nativeElement;
       if (!el) return;
 
-      let settleTimer: ReturnType<typeof setTimeout> | undefined;
-
       const observer = new ResizeObserver(([entry]) => {
         const height = entry.contentRect.height;
-        // Record the height only once the element has stopped resizing, i.e. the
-        // graph has finished loading/rendering. Measuring mid-render would lock in
-        // a transient overshoot that ends up taller than the settled graph.
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(() => {
-          if (height > this.minHeight()) this.minHeight.set(height);
-        }, GRAPH_SETTLE_MS);
+        if (height > this.minHeight()) this.minHeight.set(height);
       });
 
       observer.observe(el);
-
-      onCleanup(() => {
-        clearTimeout(settleTimer);
-        observer.disconnect();
-      });
+      onCleanup(() => observer.disconnect());
     });
   }
 }

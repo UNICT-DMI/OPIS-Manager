@@ -7,6 +7,18 @@ export interface GraphView {
   data: ChartData;
   options?: ChartConfiguration['options'];
   heightPx?: number;
+  /**
+   * A second line under each category label of a horizontal bar chart, by data index,
+   * drawn in HTML so it can be a focusable link. The chart must leave that line empty.
+   */
+  subLabels?: (SubLabel | null)[];
+}
+
+export interface SubLabel {
+  text: string;
+  /** Router link; null shows plain text. */
+  route: string[] | null;
+  ariaLabel?: string;
 }
 
 export interface GraphSelectionBtn {

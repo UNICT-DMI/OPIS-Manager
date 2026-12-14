@@ -8,16 +8,17 @@ import { SchedaOpis } from '@interfaces/opis-record.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { GraphMapper } from '@mappers/graph.mapper';
 import { GraphService } from '@services/graph/graph.service';
-import { DELAY_API_MS } from '@values/delay-api';
+import { QuestionService } from '@services/questions/questions.service';
 import { NO_SELECTION_CDS_ID } from '@values/no-choice-cds';
 import { AcademicYear } from '@values/years';
-import { delay, forkJoin, map, Observable, throwError } from 'rxjs';
+import { forkJoin, map, Observable, throwError } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class CdsService {
   private readonly BASE_URL = env.api_url + '/v2/cds';
   private readonly _http = inject(HttpClient);
   private readonly _graphService = inject(GraphService);
+  private readonly _questions = inject(QuestionService);
 
   readonly cdsSelected = signal<CDS | null>(null);
   readonly isLoading = computed(
@@ -54,18 +55,13 @@ export class CdsService {
     );
   }
 
-  private cdsStatsApi(
-    unictCdsId: number,
-  ): Observable<{ courses: MeansPerYear; rawCds: CDS[] }> {
+  private cdsCoarseApi(unictCdsId: number): Observable<CDS[]> {
     const url = `${this.BASE_URL}/coarse/${unictCdsId}/schedeopis`;
 
     return this._http.get<CDS[]>(url).pipe(
       map((rawCourse) => {
         if (!rawCourse?.length) throw new Error('Schede OPIS non trovate');
-        return {
-          courses: this.computeCdsMeans(rawCourse),
-          rawCds: rawCourse,
-        };
+        return rawCourse;
       }),
     );
   }
@@ -88,12 +84,16 @@ export class CdsService {
         return throwError(() => new Error('Id or Unict_id missing!'));
       }
 
-      return forkJoin([this.teachingCdsApi(params.id), this.cdsStatsApi(params.unict_id)]).pipe(
-        delay(DELAY_API_MS),
-        map(([teachings, stats]) => ({
+      // computeCdsMeans reads the question weights, so wait for them too (cached after the first call).
+      return forkJoin([
+        this.teachingCdsApi(params.id),
+        this.cdsCoarseApi(params.unict_id),
+        this._questions.loadQuestionsWeights(),
+      ]).pipe(
+        map(([teachings, rawCds]) => ({
           teachings,
-          courses: stats.courses,
-          teachingsByYear: this.buildTeachingsByYear(stats.rawCds),
+          courses: this.computeCdsMeans(rawCds),
+          teachingsByYear: this.buildTeachingsByYear(rawCds),
         })),
       );
     },

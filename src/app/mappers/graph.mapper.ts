@@ -1,5 +1,6 @@
 import { MeansPerYear } from '@c_types/means-graph.type';
-import { GraphView } from '@interfaces/graph-config.interface';
+import { Docente } from '@interfaces/docente.interface';
+import { GraphView, SubLabel } from '@interfaces/graph-config.interface';
 import { SchedaOpis } from '@interfaces/opis-record.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { boxplotStats, round } from '@utils/statistics.utils/statistics.utils';
@@ -77,6 +78,8 @@ export class GraphMapper {
     cdsMean: number | null = null,
     vIndex: 0 | 1 | 2 = 0,
     schedeDomain: SchedeDomain | null = null,
+    /** Shows each course's teacher under its name; none when not given. */
+    docentiByVariant: ReadonlyMap<string, Docente> | null = null,
   ): GraphView {
     const vLabel = `V${vIndex + 1}`;
     const schedeCounts = teachings.map((t) => t.schedeopis?.totale_schede ?? 0);
@@ -96,6 +99,19 @@ export class GraphMapper {
       const base = t.nome_modulo ? `${t.nome} - ${t.nome_modulo}` : t.nome;
       return t.canale && t.canale !== 'no' ? `${base} (${t.canale})` : base;
     });
+
+    // Teacher under each course name, linked to their page when the spelling is a known one.
+    const subLabels = teachings.map((t, i): SubLabel | null => {
+      if (!docentiByVariant || !t.docente?.trim()) return null;
+      const docente = docentiByVariant.get(t.docente);
+      if (!docente) return { text: t.docente, route: null };
+      return {
+        text: docente.nome,
+        route: ['/docenti', docente.id],
+        ariaLabel: `${docente.nome}, docente di ${labels[i]}`,
+      };
+    });
+    const withTeachers = subLabels.some((label) => label !== null);
 
     const meta = teachings.map((t, i) => ({
       docente: t.docente ?? '—',
@@ -125,7 +141,8 @@ export class GraphMapper {
 
     return {
       type: 'bar',
-      heightPx: 80 + teachings.length * 32,
+      heightPx: 80 + teachings.length * (withTeachers ? 40 : 32),
+      ...(withTeachers && { subLabels }),
       data: {
         labels,
         datasets: [
@@ -143,7 +160,17 @@ export class GraphMapper {
         maintainAspectRatio: false,
         scales: {
           x: { beginAtZero: true },
-          y: { beginAtZero: true },
+          y: {
+            beginAtZero: true,
+            // Each tick needs its own row: the teacher line is laid over it by index.
+            ...(withTeachers && {
+              ticks: {
+                autoSkip: false,
+                // An empty second line keeps room for the teacher under the course name.
+                callback: (_value: string | number, index: number) => [labels[index], ''],
+              },
+            }),
+          },
         },
         plugins: {
           legend: { display: false },

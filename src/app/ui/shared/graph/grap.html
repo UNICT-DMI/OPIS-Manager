@@ -5,6 +5,25 @@
       [data]="dataChart().data"
       [options]="chartOptions()"
       [type]="dataChart().type"
+      [plugins]="chartPlugins"
     ></canvas>
+
+    @if (dataChart().subLabels; as subLabels) {
+      <ul class="sub-labels" aria-label="Docenti">
+        @for (box of subLabelBoxes(); track $index) {
+          @if (subLabels[$index]; as label) {
+            <li [style.top.px]="box.top" [style.left.px]="box.left" [style.width.px]="box.width">
+              @if (label.route) {
+                <a [routerLink]="label.route" [attr.aria-label]="label.ariaLabel ?? null">{{
+                  label.text
+                }}</a>
+              } @else {
+                <span>{{ label.text }}</span>
+              }
+            </li>
+          }
+        }
+      </ul>
+    }
   </section>
 }

@@ -11,6 +11,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest';
 import { CdsSelectedSection } from './cds-selected-section';
 import { CdsService } from '@services/cds/cds.service';
+import { DocentiService } from '@services/docenti/docenti.service';
 import { GraphService } from '@services/graph/graph.service';
 import { TeachingService } from '@services/teachings/teachings.service';
 import { exampleCDS } from '@mocks/cds-mock';
@@ -172,6 +173,7 @@ describe('CdsSelectedSection', () => {
         { provide: CdsService, useValue: mockCdsService },
         { provide: GraphService, useValue: mockGraphService },
         { provide: TeachingService, useValue: mockTeachingService },
+        { provide: DocentiService, useValue: { docentiByVariant: signal(new Map()) } },
       ],
     })
       .overrideComponent(CdsSelectedSection, {

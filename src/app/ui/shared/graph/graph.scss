@@ -9,3 +9,52 @@
     max-width: 100%;
   }
 }
+
+// Laid over the canvas: only the names take the pointer, the bars keep their tooltips.
+.sub-labels {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+
+  li {
+    position: absolute;
+    transform: translateY(-50%);
+    text-align: right;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  a,
+  span {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  a {
+    pointer-events: auto;
+    color: var(--blue-900);
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 2px;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blue-900);
+      outline-offset: 1px;
+    }
+  }
+
+  span {
+    color: var(--gray-700);
+  }
+}

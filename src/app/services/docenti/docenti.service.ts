@@ -1,11 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import {
+  computed,
   EnvironmentInjector,
   inject,
   Injectable,
   ResourceRef,
   runInInjectionContext,
   Signal,
+  untracked,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { env } from '@env';
@@ -17,16 +19,7 @@ import { SchedaOpis } from '@interfaces/opis-record.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { GraphService } from '@services/graph/graph.service';
 import { QuestionService } from '@services/questions/questions.service';
-import {
-  catchError,
-  forkJoin,
-  map,
-  Observable,
-  of,
-  shareReplay,
-  switchMap,
-  throwError,
-} from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, shareReplay, throwError } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class DocentiService {
@@ -52,6 +45,22 @@ export class DocentiService {
     return this._docenti;
   }
 
+  /**
+   * Teachers by each raw spelling of their name in `insegnamento.docente`: an exact match
+   * gives the teacher page of a course. Reading it starts loading the list; it stays empty
+   * until the list loads, and when it fails.
+   */
+  readonly docentiByVariant = computed<ReadonlyMap<string, Docente>>(() => {
+    // untracked: the list resource must not be created inside this computed's reactive context
+    const docenti = untracked(() => this.getDocenti());
+    const byVariant = new Map<string, Docente>();
+    if (!docenti.hasValue()) return byVariant;
+    for (const docente of docenti.value() ?? []) {
+      for (const variant of docente.varianti) byVariant.set(variant, docente);
+    }
+    return byVariant;
+  });
+
   getDocente(id: Signal<string | null>): ResourceRef<DocenteDetail | null | undefined> {
     return rxResource({
       params: id,
@@ -74,8 +83,7 @@ export class DocentiService {
       stream: ({ params }) => {
         const ids = params.split(',').filter(Boolean);
         if (!ids.length) return of({});
-        return this._questions.loadQuestionsWeights().pipe(
-          switchMap(() => forkJoin(ids.map((id) => this.cdsYears(id)))),
+        return forkJoin(ids.map((id) => this.cdsYears(id))).pipe(
           map((lists) => Object.fromEntries(lists.flat().map((cds) => [cds.id, cds]))),
         );
       },
@@ -109,8 +117,12 @@ export class DocentiService {
   }
 
   private fetchCdsYears(unictId: string): Observable<CdsYear[]> {
-    return this._http.get<CDS[]>(`${env.api_url}/v2/cds/coarse/${unictId}/schedeopis`).pipe(
-      map((cdsList) =>
+    // The means read the question weights, so they are fetched alongside the CdS data.
+    return forkJoin([
+      this._http.get<CDS[]>(`${env.api_url}/v2/cds/coarse/${unictId}/schedeopis`),
+      this._questions.loadQuestionsWeights(),
+    ]).pipe(
+      map(([cdsList]) =>
         cdsList.map((cds) => {
           const teachings = (cds.insegnamenti ?? []).filter((t) => t.schedeopis?.domande != null);
           const [means] = this._graphService.elaborateFormulaFor(
