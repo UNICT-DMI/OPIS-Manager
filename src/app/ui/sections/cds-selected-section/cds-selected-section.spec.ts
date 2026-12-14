@@ -23,6 +23,7 @@ import { SelectComponent } from '@shared-ui/select/select';
 import { IconComponent } from '@shared-ui/icon/icon';
 import { Loader } from '@shared-ui/loader/loader';
 import { YearRange } from '@shared-ui/year-range/year-range';
+import { VInfo } from '@shared-ui/v-info/v-info';
 
 // ─── Mock componenti ──────────────────────────────────────────────────────────
 @Component({
@@ -45,11 +46,23 @@ class MockYearRange {
 }
 
 @Component({
+  selector: 'opis-v-info',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class MockVInfo {}
+
+@Component({
   selector: 'opis-select',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-class MockSelect {}
+class MockSelect {
+  readonly options = input<unknown>();
+  readonly value = input<unknown>();
+  readonly placeholder = input<string>();
+  readonly changed = output<unknown>();
+}
 
 @Component({
   selector: 'opis-icon',
@@ -164,8 +177,8 @@ describe('CdsSelectedSection', () => {
       ],
     })
       .overrideComponent(CdsSelectedSection, {
-        remove: { imports: [Graph, SelectComponent, IconComponent, Loader, YearRange] },
-        add: { imports: [MockGraph, MockSelect, MockIcon, MockLoader, MockYearRange] },
+        remove: { imports: [Graph, SelectComponent, IconComponent, Loader, YearRange, VInfo] },
+        add: { imports: [MockGraph, MockSelect, MockIcon, MockLoader, MockYearRange, MockVInfo] },
       })
       .compileComponents();
 
@@ -376,6 +389,51 @@ describe('CdsSelectedSection', () => {
     });
   });
 
+  it('[CDS-SECTION]: explains V1, V2 and V3 next to the V tabs of the per year view', async () => {
+    mockCdsService.getInfoCds.hasValue.set(true);
+    mockCdsService.getInfoCds.value.set({
+      teachings: [],
+      teachingsByYear: {},
+      courses: { '2023/2024': [] },
+    });
+    mockGraphService.graphKeySelected.set('cds_year');
+    mockGraphService.manageGraphSelection.value.set({
+      value: 'cds_year',
+      label: 'Per anno',
+      description: '',
+      active: true,
+    });
+    mockGraphService.selectedYear.set('2023/2024');
+    await fixture.whenStable();
+
+    expect(
+      fixture.nativeElement.querySelector('.academic-year-controls opis-v-info'),
+    ).not.toBeNull();
+  });
+
+  it('[CDS-SECTION]: explains V1, V2 and V3 next to the course picker of the courses view', async () => {
+    const teaching = { ...exampleCDS.insegnamenti![0] } as Teaching;
+    mockCdsService.getInfoCds.hasValue.set(true);
+    mockCdsService.getInfoCds.value.set({ teachings: [teaching], courses: {} });
+    mockGraphService.graphKeySelected.set('teaching_cds');
+    mockGraphService.manageGraphSelection.value.set({
+      value: 'teaching_cds',
+      label: 'Corsi',
+      description: '',
+      active: true,
+    });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.selector-row opis-v-info')).not.toBeNull();
+  });
+
+  it('[CDS-SECTION]: has no V1, V2 and V3 explanation in the general view', async () => {
+    mockCdsService.getInfoCds.hasValue.set(true);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('opis-v-info')).toBeNull();
+  });
+
   it('[CDS-SECTION]: currentSelectorValue returns null when selected year not in options', async () => {
     mockCdsService.getInfoCds.value.set({
       teachings: [],
@@ -481,7 +539,10 @@ describe('CdsSelectedSection', () => {
 
   it('[CDS-SECTION]: resets yearRange when a different teaching is selected', () => {
     mockGraphService.graphKeySelected.set('teaching_cds');
-    mockCdsService.getInfoCds.value.set({ teachings: [{ id: 1, nome: 'X', canale: 'no' }], courses: {} });
+    mockCdsService.getInfoCds.value.set({
+      teachings: [{ id: 1, nome: 'X', canale: 'no' }],
+      courses: {},
+    });
     mockGraphService.yearRange.set({ startYear: '2015/2016', endYear: '2016/2017' });
 
     component['onSelectorChange']({ value: 1, label: 'X' });
@@ -490,7 +551,10 @@ describe('CdsSelectedSection', () => {
   });
 
   it('[CDS-SECTION]: renders opis-year-range for Generale when more than one year', async () => {
-    const means = [[1, 2, 3], [[], [], []]];
+    const means = [
+      [1, 2, 3],
+      [[], [], []],
+    ];
     mockCdsService.getInfoCds.hasValue.set(true);
     mockCdsService.getInfoCds.value.set({
       teachings: [],
@@ -502,7 +566,10 @@ describe('CdsSelectedSection', () => {
   });
 
   it('[CDS-SECTION]: does not render opis-year-range with a single year', async () => {
-    const means = [[1, 2, 3], [[], [], []]];
+    const means = [
+      [1, 2, 3],
+      [[], [], []],
+    ];
     mockCdsService.getInfoCds.hasValue.set(true);
     mockCdsService.getInfoCds.value.set({ teachings: [], courses: { '2023/2024': means } });
     mockGraphService.graphKeySelected.set('cds_general');

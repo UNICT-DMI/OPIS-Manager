@@ -25,34 +25,7 @@
       <div class="docente-charts-head">
         <h3>Valutazioni OPIS</h3>
         <div class="docente-v-controls">
-          <div
-            class="docente-v-info"
-            (mouseenter)="openVInfo()"
-            (mouseleave)="closeVInfoSoon()"
-            (focusout)="onVInfoFocusOut($event)"
-          >
-            <button
-              type="button"
-              #vInfoBtn
-              class="docente-v-info-btn"
-              aria-label="Cosa sono V1, V2 e V3?"
-              aria-controls="docente-v-info-panel"
-              [attr.aria-expanded]="vInfoOpen()"
-              (focus)="openVInfo()"
-              (click)="toggleVInfo()"
-              (keydown.escape)="closeVInfo()"
-            >
-              <opis-icon iconName="info" />
-            </button>
-            <div id="docente-v-info-panel" class="docente-v-info-panel" [hidden]="!vInfoOpen()">
-              <p><strong>V1</strong>: come lo studente vede il corso.</p>
-              <p><strong>V2</strong>: come lo studente vede il docente.</p>
-              <p><strong>V3</strong>: come il docente interagisce con lo studente.</p>
-              <a routerLink="/formula" (keydown.escape)="vInfoBtn.focus(); closeVInfo()"
-                >Come si calcolano: vai alla pagina Formula</a
-              >
-            </div>
-          </div>
+          <opis-v-info />
           <div class="docente-v-switch" role="group" aria-label="Indicatore">
             @for (option of vOptions; track option.label) {
               <button
@@ -108,7 +81,8 @@
           studi.
         } @else {
           Linee piene: valori del docente. Linee tratteggiate: media del corso di studi nello stesso
-          anno. Gli anni con meno schede del minimo non sono mostrati.
+          anno. Nei corsi divisi in moduli ogni modulo ha la sua linea, con un simbolo diverso. Gli
+          anni con meno schede del minimo non sono mostrati.
         }
       </p>
 
@@ -153,7 +127,7 @@
       }
     </section>
 
-    <details class="docente-list-toggle">
+    <details class="docente-list-toggle" open>
       <summary>Elenco degli insegnamenti per anno accademico</summary>
       @for (group of byYear(); track group.anno) {
         <section class="docente-year">

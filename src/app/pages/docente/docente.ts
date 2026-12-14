@@ -22,6 +22,7 @@ import { GraphView } from '@interfaces/graph-config.interface';
 import { Graph } from '@shared-ui/graph/graph';
 import { IconComponent } from '@shared-ui/icon/icon';
 import { Loader } from '@shared-ui/loader/loader';
+import { VInfo } from '@shared-ui/v-info/v-info';
 import { map } from 'rxjs';
 
 interface InsegnamentiPerAnno {
@@ -31,7 +32,7 @@ interface InsegnamentiPerAnno {
 
 @Component({
   selector: 'opis-docente',
-  imports: [DocenteAvatar, RouterLink, Loader, IconComponent, Graph],
+  imports: [DocenteAvatar, RouterLink, Loader, IconComponent, Graph, VInfo],
   templateUrl: './docente.html',
   styleUrl: './docente.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,44 +72,6 @@ export class DocentePageComponent {
     { value: 2, label: 'V3' },
   ];
   protected readonly view = signal<'bars' | 'lines'>('bars');
-
-  protected readonly vInfoOpen = signal(false);
-  private _vInfoTimer: ReturnType<typeof setTimeout> | undefined;
-
-  protected openVInfo(): void {
-    clearTimeout(this._vInfoTimer);
-    this.vInfoOpen.set(true);
-  }
-
-  /** Small delay so the pointer can move from the icon into the panel and reach the link. */
-  protected closeVInfoSoon(): void {
-    if (this._vInfoPinned) return;
-    clearTimeout(this._vInfoTimer);
-    this._vInfoTimer = setTimeout(() => this.vInfoOpen.set(false), 250);
-  }
-
-  // Hover and focus open it for a peek; a click or tap pins it open until clicked again,
-  // so touch screens (no hover) can use it too.
-  private _vInfoPinned = false;
-
-  protected toggleVInfo(): void {
-    clearTimeout(this._vInfoTimer);
-    this._vInfoPinned = !this._vInfoPinned;
-    this.vInfoOpen.set(this._vInfoPinned);
-  }
-
-  protected closeVInfo(): void {
-    clearTimeout(this._vInfoTimer);
-    this._vInfoPinned = false;
-    this.vInfoOpen.set(false);
-  }
-
-  protected onVInfoFocusOut(event: FocusEvent): void {
-    const wrapper = event.currentTarget as HTMLElement;
-    if (wrapper.contains(event.relatedTarget as Node | null)) return;
-    this._vInfoPinned = false;
-    this.closeVInfoSoon();
-  }
 
   /** In the bar view "Tutti" shows one chart per V, one under the other. */
   private readonly _barIndexes = computed<(0 | 1 | 2)[]>(() => {

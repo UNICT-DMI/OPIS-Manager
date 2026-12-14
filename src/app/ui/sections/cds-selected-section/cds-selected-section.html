@@ -14,12 +14,17 @@
           </p>
 
           @if (selectorOptions()) {
-            <opis-select
-              [options]="selectorOptions()!"
-              [value]="currentSelectorValue()"
-              placeholder="Seleziona..."
-              (changed)="onSelectorChange($event)"
-            />
+            <div class="selector-row">
+              <opis-select
+                [options]="selectorOptions()!"
+                [value]="currentSelectorValue()"
+                placeholder="Seleziona..."
+                (changed)="onSelectorChange($event)"
+              />
+              @if (graph.value === 'teaching_cds') {
+                <opis-v-info />
+              }
+            </div>
           }
         </div>
 
@@ -37,6 +42,7 @@
                 </button>
               }
             </div>
+            <opis-v-info />
 
             <label class="teaching-search">
               <opis-icon iconName="search" />

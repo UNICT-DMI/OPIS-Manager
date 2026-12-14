@@ -64,6 +64,18 @@
       }
     }
 
+    .selector-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      // the select host has no flex sizing, so without this it shrinks to its label
+      opis-select {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+    }
+
     .academic-year-controls {
       display: flex;
       flex-wrap: wrap;
@@ -131,7 +143,10 @@
       border: 1px solid var(--gray-300, #d0d0d0);
       border-radius: 0.4rem;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      transition:
+        background 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease;
 
       &:hover {
         background: var(--gray-100, #f0f0f0);

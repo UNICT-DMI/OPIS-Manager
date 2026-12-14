@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
@@ -235,62 +234,22 @@ describe('DocentePageComponent', () => {
     expect(graphs().length).toBe(3);
   });
 
-  it('[DOCENTE]: explains V1, V2 and V3 on hover, focus and click', async () => {
+  it('[DOCENTE]: shows the course list by year open, and lets it be collapsed', async () => {
     await flush(exampleDocenteDetail);
     await flushChartData();
     const page: HTMLElement = fixture.nativeElement;
-    const wrapper = page.querySelector<HTMLElement>('.docente-v-info')!;
-    const button = page.querySelector<HTMLButtonElement>('.docente-v-info-btn')!;
-    const panel = (): HTMLElement => page.querySelector<HTMLElement>('.docente-v-info-panel')!;
-    const render = async (): Promise<void> => {
-      await settle();
-      fixture.detectChanges();
-    };
+    const list = page.querySelector<HTMLDetailsElement>('details.docente-list-toggle')!;
 
-    expect(panel().hidden).toBe(true);
-    expect(panel().querySelector('a')!.getAttribute('href')).toContain('/formula');
+    expect(list.open).toBe(true);
+    list.querySelector('summary')!.click();
+    expect(list.open).toBe(false);
+  });
 
-    wrapper.dispatchEvent(new MouseEvent('mouseenter'));
-    await render();
-    expect(panel().hidden).toBe(false);
-    expect(button.getAttribute('aria-expanded')).toBe('true');
+  it('[DOCENTE]: shows the V1, V2 and V3 explanation next to the indicator switch', async () => {
+    await flush(exampleDocenteDetail);
+    await flushChartData();
+    const page: HTMLElement = fixture.nativeElement;
 
-    vi.useFakeTimers();
-    wrapper.dispatchEvent(new MouseEvent('mouseleave'));
-    vi.advanceTimersByTime(300);
-    vi.useRealTimers();
-    await render();
-    expect(panel().hidden).toBe(true);
-
-    button.click();
-    await render();
-    wrapper.dispatchEvent(new MouseEvent('mouseleave'));
-    await render();
-    expect(panel().hidden).toBe(false);
-
-    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await render();
-    expect(panel().hidden).toBe(true);
-
-    button.dispatchEvent(new FocusEvent('focus'));
-    await render();
-    expect(panel().hidden).toBe(false);
-    const link = panel().querySelector('a')!;
-    link.focus();
-    link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await render();
-    expect(panel().hidden).toBe(true);
-    expect(document.activeElement).toBe(button);
-
-    button.dispatchEvent(new FocusEvent('focus'));
-    await render();
-    vi.useFakeTimers();
-    button.dispatchEvent(
-      new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }),
-    );
-    vi.advanceTimersByTime(300);
-    vi.useRealTimers();
-    await render();
-    expect(panel().hidden).toBe(true);
+    expect(page.querySelector('.docente-v-controls opis-v-info')).not.toBeNull();
   });
 });

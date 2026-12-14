@@ -25,6 +25,7 @@ import { Graph } from '@shared-ui/graph/graph';
 import { IconComponent } from '@shared-ui/icon/icon';
 import { Loader } from '@shared-ui/loader/loader';
 import { SelectComponent } from '@shared-ui/select/select';
+import { VInfo } from '@shared-ui/v-info/v-info';
 import { YearRange } from '@shared-ui/year-range/year-range';
 import { typedKeys } from '@utils/object-helpers.utils';
 import { GraphResolvers, SelectorResolvers } from '@values/graph-resolvers/graph-resolvers.value';
@@ -37,7 +38,7 @@ const SEARCH_DEBOUNCE_MS = 1000;
 
 @Component({
   selector: 'opis-cds-selected-section',
-  imports: [IconComponent, Loader, Graph, SelectComponent, YearStats, YearRange],
+  imports: [IconComponent, Loader, Graph, SelectComponent, YearStats, YearRange, VInfo],
   templateUrl: './cds-selected-section.html',
   styleUrl: './cds-selected-section.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
