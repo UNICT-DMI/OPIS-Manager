@@ -40,6 +40,7 @@ type MockDepartmentResource = {
   isLoading: WritableSignal<boolean>;
   hasValue: () => boolean;
   error: () => null;
+  reload: ReturnType<typeof vi.fn>;
 };
 
 const buildDepartmentResource = (department: Department | null): MockDepartmentResource => {
@@ -50,6 +51,7 @@ const buildDepartmentResource = (department: Department | null): MockDepartmentR
     isLoading: signal(false),
     hasValue: (): boolean => value() !== undefined,
     error: (): null => null,
+    reload: vi.fn(() => true),
   };
 };
 
@@ -133,9 +135,12 @@ describe('DepartmentPageComponent', () => {
 
   it('[DEPARTMENT]: created', () => expect(component).toBeTruthy());
 
-  it('[DEPARTMENT]: should take the department from the slug resource, without localStorage', () => {
+  it('[DEPARTMENT]: should take the department from the slug resource, without localStorage', async () => {
     const getItem = vi.spyOn(Storage.prototype, 'getItem');
-    expect(component['department']()).toEqual(mockDepartment);
+    const freshFixture = TestBed.createComponent(DepartmentPageComponent);
+    await freshFixture.whenStable();
+
+    expect(freshFixture.componentInstance['department']()).toEqual(mockDepartment);
     expect(getItem).not.toHaveBeenCalledWith('department');
   });
 
@@ -170,14 +175,18 @@ describe('DepartmentPageComponent', () => {
     expect(mockDepartmentsService.currentDepartment()).toBeNull();
   });
 
-  it('[DEPARTMENT]: should show "not found" when the departments call fails', async () => {
+  it('[DEPARTMENT]: should show a load error with retry when the departments call fails', async () => {
     departmentResource.value.set(undefined);
     departmentResource.status.set('error');
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(component['departmentNotFound']()).toBe(true);
-    expect(fixture.nativeElement.querySelector('.department-not-found')).not.toBeNull();
+    expect(component['departmentLoadFailed']()).toBe(true);
+    expect(component['departmentNotFound']()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Impossibile caricare il dipartimento');
+
+    fixture.nativeElement.querySelector('.department-not-found button').click();
+    expect(departmentResource.reload).toHaveBeenCalled();
   });
 
   it('[DEPARTMENT]: should set isCdsSelected to true when a CDS is selected', async () => {
@@ -541,8 +550,9 @@ describe('DepartmentPageComponent route handling', () => {
     expect(deps.mockDepartmentsService.selectedYear()).toBe('2023/2024');
   });
 
-  it('[DEPARTMENT-ROUTE]: should fall back to the selected year when aa is missing or invalid', async () => {
+  it('[DEPARTMENT-ROUTE]: should fall back to the latest year when aa is missing or invalid', async () => {
     const deps = buildSetup({ aa: '1999/2000' });
+    deps.mockDepartmentsService.selectedYear.set('2022/2023');
     await createFixture(deps);
     expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: '2024/2025' });
     expect(deps.mockDepartmentsService.selectedYear()).toBe('2024/2025');

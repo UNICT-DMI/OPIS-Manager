@@ -22,7 +22,7 @@ API base is configured in `src/environment.ts` (`api_url`, default `https://open
 
 ## Architecture
 
-Standalone-component app. Routes in `src/app/app.routes.ts`: `''` (home / departments), `formula`, `info`, `login`, `department/:depsName`. Providers (HttpClient, Router, charts) in `src/app/app.config.ts`.
+Standalone-component app. Routes in `src/app/app.routes.ts`: `''` (home / departments), `formula`, `info`, `login`, `department/:depsName`. Providers (HttpClient, Router, charts) in `src/app/app.config.ts`. `src/app/url-driven-reuse.strategy.ts` is a custom `RouteReuseStrategy`: routes flagged with `RECREATE_ON_URL_EDIT` (the department page) are rebuilt when the URL changes from outside the app (pasted link, back/forward), since that page reads its state from the URL once on creation.
 
 Smart page components live in `src/app/pages/` (home, department, formula, info, login); the `department` page holds the bulk of the data-loading and chart logic. Presentational pieces are split into `src/app/ui/sections/` (header-nav, footer, year-section, year-stats, cds-selected-section), `src/app/ui/cards/`, and `src/app/ui/shared/` (graph, loader, select, year-range, animated logo, icon).
 

@@ -66,10 +66,12 @@ export class DepartmentPageComponent implements OnDestroy {
     this._departmentResource.hasValue() ? this._departmentResource.value() : null,
   );
   protected readonly isDepartmentLoading = this._departmentResource.isLoading;
-  protected readonly departmentNotFound = computed(() => {
-    const status = this._departmentResource.status();
-    return status === 'error' || (status === 'resolved' && this.department() === null);
-  });
+  protected readonly departmentLoadFailed = computed(
+    () => this._departmentResource.status() === 'error',
+  );
+  protected readonly departmentNotFound = computed(
+    () => this._departmentResource.status() === 'resolved' && this.department() === null,
+  );
   protected readonly cds = computed(() => this._cdsService.cdsSelected() ?? this.NO_CHOICE_VALUE);
   protected cdsList = this._departmentService.getCdsDepartment(this.department);
 
@@ -92,12 +94,16 @@ export class DepartmentPageComponent implements OnDestroy {
     this._departmentService.currentDepartment.set(null);
   }
 
-  /** `aa` is the academic year of the department record: department and CDS ids differ per year. */
+  /**
+   * `aa` is the academic year of the department record: department and CDS ids differ per year.
+   * Without it, the latest year, never the year the tab last used, so a shared link always
+   * opens the same department.
+   */
   private departmentYearFromRoute(): AcademicYear {
     const aa = this._route.snapshot.queryParamMap.get('aa');
     return aa && (ACADEMIC_YEARS as readonly string[]).includes(aa)
       ? (aa as AcademicYear)
-      : this._departmentService.selectedYear();
+      : ACADEMIC_YEARS[ACADEMIC_YEARS.length - 1];
   }
 
   private publishCurrentDepartment(): EffectRef {
@@ -233,6 +239,10 @@ export class DepartmentPageComponent implements OnDestroy {
     }
 
     this._cdsService.cdsSelected.set(newCds);
+  }
+
+  protected retryDepartment(): void {
+    this._departmentResource.reload();
   }
 
   protected selectGraphType(newGraph: GraphSelectionType): void {
