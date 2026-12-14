@@ -149,7 +149,8 @@ function toSeries(
 /**
  * A course with no modules whose name matches a module of another course in the same CdS
  * joins that course as that module's line: COMPUTER VISION became the COMPUTER VISION module
- * of COMPUTER VISION E LABORATORIO in LM-18. Skipped when modules of several courses match.
+ * of COMPUTER VISION E LABORATORIO in LM-18. Skipped when modules of several courses match, or
+ * when the course and the module were taught in the same year.
  */
 function mergeIntoModules(groups: Map<string, DocenteInsegnamento[]>): void {
   for (const [key, rows] of [...groups]) {
@@ -167,10 +168,19 @@ function mergeIntoModules(groups: Map<string, DocenteInsegnamento[]>): void {
     if (targets.length !== 1) continue;
 
     const [targetKey, targetRows] = targets[0];
-    const moduleName = targetRows.find(
-      (r) => normalizeCourseName(r.nome_modulo) === name,
-    )!.nome_modulo;
-    groups.set(targetKey, [...targetRows, ...rows.map((r) => ({ ...r, nome_modulo: moduleName }))]);
+    const moduleRows = targetRows.filter((r) => normalizeCourseName(r.nome_modulo) === name);
+    // taught in the same year as the module, it's a separate course and not an earlier name
+    const moduleYears = new Set(moduleRows.map((r) => r.anno_accademico));
+    if (rows.some((r) => moduleYears.has(r.anno_accademico))) continue;
+
+    // the moved rows take the target's names, so the card keeps the target's title
+    const newest = targetRows.reduce((a, b) => (b.anno_accademico > a.anno_accademico ? b : a));
+    const moved = rows.map((r) => ({
+      ...r,
+      nome: newest.nome,
+      nome_modulo: moduleRows[0].nome_modulo,
+    }));
+    groups.set(targetKey, [...targetRows, ...moved]);
     groups.delete(key);
   }
 }

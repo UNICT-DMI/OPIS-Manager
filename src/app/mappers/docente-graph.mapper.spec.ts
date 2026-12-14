@@ -166,6 +166,48 @@ describe('toCorsiDocente', () => {
     ).toEqual(['VISION E LABORATORIO - VISION', 'VISION AVANZATA - VISION', 'VISION']);
   });
 
+  it('[DOCENTE-GRAPH]: keeps a course apart when it was taught in the same year as the module', () => {
+    const corsi = toCorsiDocente(
+      [
+        course('2023/2024', 1, 'ODONTOIATRIA RESTAURATIVA', 'ODONTOIATRIA CONSERVATIVA', 9),
+        course('2023/2024', 2, 'ODONTOIATRIA CONSERVATIVA', null, 7),
+        course('2020/2021', 2, 'ODONTOIATRIA CONSERVATIVA', null, 6),
+      ],
+      sumOfSchede,
+      {},
+      0,
+    );
+
+    expect(corsi.map((c) => c.nome)).toEqual([
+      'ODONTOIATRIA RESTAURATIVA - ODONTOIATRIA CONSERVATIVA',
+      'ODONTOIATRIA CONSERVATIVA',
+    ]);
+  });
+
+  it('[DOCENTE-GRAPH]: keeps the title of the course with modules when the merged one is newer', () => {
+    const corsi = toCorsiDocente(
+      [
+        course('2024/2025', 2, 'TECNOLOGIA FARMACEUTICA', null, 8),
+        course(
+          '2023/2024',
+          1,
+          'TECNOLOGIA FARMACEUTICA E VEICOLAZIONE',
+          'TECNOLOGIA FARMACEUTICA',
+          9,
+        ),
+        course('2022/2023', 2, 'TECNOLOGIA FARMACEUTICA', null, 7),
+      ],
+      sumOfSchede,
+      {},
+      0,
+    );
+
+    expect(corsi.map((c) => c.nome)).toEqual([
+      'TECNOLOGIA FARMACEUTICA E VEICOLAZIONE - TECNOLOGIA FARMACEUTICA',
+    ]);
+    expect(corsi[0].graph!.data.datasets[0].data).toEqual([7, 9, 8]);
+  });
+
   it('[DOCENTE-GRAPH]: names the module in the title when the teacher has only one', () => {
     const corsi = toCorsiDocente(
       [course('2024/2025', 1, 'CORSO E LABORATORIO', 'LABORATORIO', 9)],
