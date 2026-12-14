@@ -96,6 +96,54 @@ describe('DepartmentsService', () => {
     });
   });
 
+  describe('getDepartmentBySlug', () => {
+    const slugOf = 'agricoltura_alimentazione_e_ambiente';
+
+    it('[GET_DEPARTMENT_BY_SLUG]: Returns the department of that year matching the slug', async () => {
+      const resource = TestBed.runInInjectionContext(() =>
+        service.getDepartmentBySlug(() => ({ slug: slugOf, year: '2020/2021' })),
+      );
+      await tick();
+
+      httpMock
+        .expectOne(`${BASE_URL}?anno_accademico=2020/2021`)
+        .flush([{ ...exampleDepartment, id: 1, nome: 'Altro' }, exampleDepartment]);
+
+      await vi.waitFor(async () => {
+        TestBed.tick();
+        await Promise.resolve();
+        expect(resource.value()?.id).toBe(exampleDepartment.id);
+        expect(resource.value()?.icon).toBeDefined();
+      });
+    });
+
+    it('[GET_DEPARTMENT_BY_SLUG]: Returns null when no department matches', async () => {
+      const resource = TestBed.runInInjectionContext(() =>
+        service.getDepartmentBySlug(() => ({ slug: 'unknown', year: '2024/2025' })),
+      );
+      await tick();
+
+      httpMock.expectOne(`${BASE_URL}?anno_accademico=2024/2025`).flush([exampleDepartment]);
+
+      await vi.waitFor(async () => {
+        TestBed.tick();
+        await Promise.resolve();
+        expect(resource.status()).toBe('resolved');
+        expect(resource.value()).toBeNull();
+      });
+    });
+
+    it('[GET_DEPARTMENT_BY_SLUG]: Stays idle without params', async () => {
+      const resource = TestBed.runInInjectionContext(() =>
+        service.getDepartmentBySlug(() => undefined),
+      );
+      await tick();
+
+      httpMock.expectNone(() => true);
+      expect(resource.status()).toBe('idle');
+    });
+  });
+
   describe('getCdsDepartment', () => {
     it('[GET_CDS_DEPARTMENT]: Returns [] without http call if department is null', async () => {
       const dep = signal<Department | null>(null);

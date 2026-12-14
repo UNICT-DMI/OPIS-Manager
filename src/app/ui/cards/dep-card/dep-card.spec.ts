@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { DepCard } from './dep-card';
 import { signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { exampleDepartment } from '@mocks/department-mock';
 
 describe('DepCard', () => {
@@ -30,14 +31,18 @@ describe('DepCard', () => {
 
   it('[CARD_DEPARTMENT]: Created', () => expect(fixture.componentInstance).toBeTruthy());
 
-  it('[CARD_DEPARTMENT]: saveInfo writes the department JSON to localStorage', () => {
+  it('[CARD_DEPARTMENT]: trackSelection does not write to localStorage', () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => undefined);
-    fixture.componentInstance['saveInfo']();
-    expect(spy).toHaveBeenCalledWith('department', JSON.stringify(exampleDepartment));
+    fixture.componentInstance['trackSelection']();
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('[CARD_DEPARTMENT]: ngOnInit computes a slug detailUrl from the department name', () => {
-    expect(fixture.componentInstance['detailUrl'].startsWith('/')).toBe(true);
-    expect(fixture.componentInstance['detailUrl']).not.toMatch(/[A-Z\s]/);
+    expect(fixture.componentInstance['detailUrl']).toBe('/agricoltura_alimentazione_e_ambiente');
+  });
+
+  it('[CARD_DEPARTMENT]: link carries the department academic year as aa', () => {
+    const link = fixture.debugElement.query(By.directive(RouterLink)).injector.get(RouterLink);
+    expect(link.queryParams).toEqual({ aa: exampleDepartment.anno_accademico });
   });
 });
