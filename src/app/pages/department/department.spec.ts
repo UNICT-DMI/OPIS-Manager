@@ -550,7 +550,15 @@ describe('DepartmentPageComponent route handling', () => {
     expect(deps.mockDepartmentsService.selectedYear()).toBe('2023/2024');
   });
 
-  it('[DEPARTMENT-ROUTE]: should fall back to the latest year when aa is missing or invalid', async () => {
+  it('[DEPARTMENT-ROUTE]: should use the latest year, not the tab\'s last year, when aa is missing', async () => {
+    const deps = buildSetup({});
+    deps.mockDepartmentsService.selectedYear.set('2022/2023');
+    await createFixture(deps);
+    expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: '2024/2025' });
+    expect(deps.mockDepartmentsService.selectedYear()).toBe('2024/2025');
+  });
+
+  it('[DEPARTMENT-ROUTE]: should fall back to the latest year when aa is invalid', async () => {
     const deps = buildSetup({ aa: '1999/2000' });
     deps.mockDepartmentsService.selectedYear.set('2022/2023');
     await createFixture(deps);
