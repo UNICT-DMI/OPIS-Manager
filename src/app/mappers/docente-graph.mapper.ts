@@ -147,6 +147,35 @@ function toSeries(
 }
 
 /**
+ * A course with no modules whose name matches a module of another course in the same CdS
+ * joins that course as that module's line: COMPUTER VISION became the COMPUTER VISION module
+ * of COMPUTER VISION E LABORATORIO in LM-18. Skipped when modules of several courses match.
+ */
+function mergeIntoModules(groups: Map<string, DocenteInsegnamento[]>): void {
+  for (const [key, rows] of [...groups]) {
+    if (rows.some((r) => r.nome_modulo?.trim())) continue;
+    const name = normalizeCourseName(rows[0].nome);
+    const cds = rows[0].cds?.unict_id;
+    if (!name) continue;
+
+    const targets = [...groups].filter(
+      ([otherKey, otherRows]) =>
+        otherKey !== key &&
+        otherRows[0].cds?.unict_id === cds &&
+        otherRows.some((r) => normalizeCourseName(r.nome_modulo) === name),
+    );
+    if (targets.length !== 1) continue;
+
+    const [targetKey, targetRows] = targets[0];
+    const moduleName = targetRows.find(
+      (r) => normalizeCourseName(r.nome_modulo) === name,
+    )!.nome_modulo;
+    groups.set(targetKey, [...targetRows, ...rows.map((r) => ({ ...r, nome_modulo: moduleName }))]);
+    groups.delete(key);
+  }
+}
+
+/**
  * One line chart per course of the teacher (see courseKey): the teacher's V1/V2/V3 per year,
  * one line per module when the course is split, and as dashed lines the mean of the CdS that
  * year. Channels are pooled, since a teacher's channel label often changes from year to year.
@@ -162,6 +191,7 @@ export function toCorsiDocente(
     const key = courseKey(row);
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
+  mergeIntoModules(groups);
 
   return [...groups].map(([key, rows]) => {
     const newest = rows.reduce((a, b) => (b.anno_accademico > a.anno_accademico ? b : a));

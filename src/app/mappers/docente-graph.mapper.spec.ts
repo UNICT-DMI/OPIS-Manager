@@ -129,6 +129,43 @@ describe('toCorsiDocente', () => {
     ]);
   });
 
+  it('[DOCENTE-GRAPH]: moves a course into the module of the same name of another course', () => {
+    const corsi = toCorsiDocente(
+      [
+        course('2023/2024', 9796006, 'COMPUTER VISION E LABORATORIO', 'COMPUTER VISION', 9),
+        course('2022/2023', 9796006, 'COMPUTER VISION E LABORATORIO', 'COMPUTER VISION', 8),
+        course('2020/2021', 1014421, 'COMPUTER VISION', null, 7),
+      ],
+      sumOfSchede,
+      {},
+      0,
+    );
+
+    expect(corsi.map((c) => c.nome)).toEqual(['COMPUTER VISION E LABORATORIO - COMPUTER VISION']);
+    expect(corsi[0].graph!.data.labels).toEqual(['2020/2021', '2022/2023', '2023/2024']);
+    expect(corsi[0].graph!.data.datasets[0].data).toEqual([7, 8, 9]);
+  });
+
+  it('[DOCENTE-GRAPH]: keeps a course apart when the matching module is in another CdS or in several courses', () => {
+    const otherCds = { ...base.cds!, id: 99, unict_id: 999 };
+    const apart = (rows: DocenteInsegnamento[]): string[] =>
+      toCorsiDocente(rows, sumOfSchede, {}, 0).map((c) => c.nome);
+
+    expect(
+      apart([
+        course('2023/2024', 1, 'VISION E LABORATORIO', 'VISION', 9, otherCds),
+        course('2020/2021', 2, 'VISION', null, 7),
+      ]),
+    ).toEqual(['VISION E LABORATORIO - VISION', 'VISION']);
+    expect(
+      apart([
+        course('2023/2024', 1, 'VISION E LABORATORIO', 'VISION', 9),
+        course('2023/2024', 3, 'VISION AVANZATA', 'VISION', 8),
+        course('2020/2021', 2, 'VISION', null, 7),
+      ]),
+    ).toEqual(['VISION E LABORATORIO - VISION', 'VISION AVANZATA - VISION', 'VISION']);
+  });
+
   it('[DOCENTE-GRAPH]: names the module in the title when the teacher has only one', () => {
     const corsi = toCorsiDocente(
       [course('2024/2025', 1, 'CORSO E LABORATORIO', 'LABORATORIO', 9)],
