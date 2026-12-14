@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { typedKeys } from './object-helpers.utils';
-import { slug } from './strings.utils';
+import { matchesTeachingSearch, normalizeSearchText, slug } from './strings.utils';
 
 describe('typedKeys', () => {
   it('should return keys of an object', () =>
@@ -16,4 +16,44 @@ describe('slug', () => {
   it('should handle multiple spaces', () => expect(slug('hello   world')).toBe('hello_world'));
   it('should handle already slugified string', () =>
     expect(slug('hello_world')).toBe('hello_world'));
+});
+
+describe('normalizeSearchText', () => {
+  it('should lowercase and trim', () => expect(normalizeSearchText('  Hello ')).toBe('hello'));
+  it('should strip accents', () => expect(normalizeSearchText('Mongiovì')).toBe('mongiovi'));
+  it('should strip apostrophes', () =>
+    expect(normalizeSearchText("D'ASERO MONGIOVI'")).toBe('dasero mongiovi'));
+  it('should collapse whitespace', () => expect(normalizeSearchText('a   b')).toBe('a b'));
+  it('should return empty string for null or undefined', () => {
+    expect(normalizeSearchText(null)).toBe('');
+    expect(normalizeSearchText(undefined)).toBe('');
+  });
+});
+
+describe('matchesTeachingSearch', () => {
+  const teaching = {
+    nome: 'PROGRAMMAZIONE II E LABORATORIO',
+    nome_modulo: 'LABORATORIO',
+    docente: "MONGIOVI' MISAEL",
+  };
+
+  it('should match everything on an empty query', () =>
+    expect(matchesTeachingSearch(teaching, '   ')).toBe(true));
+  it('should match the course name', () =>
+    expect(matchesTeachingSearch(teaching, 'programmazione ii')).toBe(true));
+  it('should match the module name', () =>
+    expect(matchesTeachingSearch({ ...teaching, nome: 'X' }, 'laboratorio')).toBe(true));
+  it('should match the teacher name', () =>
+    expect(matchesTeachingSearch(teaching, 'misael')).toBe(true));
+  it('should match teacher words in any order', () =>
+    expect(matchesTeachingSearch(teaching, 'Misael Mongiovi')).toBe(true));
+  it('should match an accented query against apostrophe spelling', () =>
+    expect(matchesTeachingSearch(teaching, 'mongiovì')).toBe(true));
+  it('should require every word to match', () =>
+    expect(matchesTeachingSearch(teaching, 'misael rossi')).toBe(false));
+  it('should handle a missing teacher and module', () => {
+    const bare = { nome: 'FISICA', nome_modulo: null, docente: null } as unknown as typeof teaching;
+    expect(matchesTeachingSearch(bare, 'fisica')).toBe(true);
+    expect(matchesTeachingSearch(bare, 'rossi')).toBe(false);
+  });
 });
