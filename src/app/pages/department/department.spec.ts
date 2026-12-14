@@ -17,6 +17,9 @@ import { ChangeDetectionStrategy, Component, input, signal, WritableSignal } fro
 import { CDS } from '@interfaces/cds.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { Department } from '@interfaces/department.interface';
+import { ACADEMIC_YEARS } from '@values/years';
+
+const LATEST_YEAR = ACADEMIC_YEARS[ACADEMIC_YEARS.length - 1];
 
 @Component({
   selector: 'opis-cds-selected-section',
@@ -554,16 +557,16 @@ describe('DepartmentPageComponent route handling', () => {
     const deps = buildSetup({});
     deps.mockDepartmentsService.selectedYear.set('2022/2023');
     await createFixture(deps);
-    expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: '2024/2025' });
-    expect(deps.mockDepartmentsService.selectedYear()).toBe('2024/2025');
+    expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: LATEST_YEAR });
+    expect(deps.mockDepartmentsService.selectedYear()).toBe(LATEST_YEAR);
   });
 
   it('[DEPARTMENT-ROUTE]: should fall back to the latest year when aa is invalid', async () => {
     const deps = buildSetup({ aa: '1999/2000' });
     deps.mockDepartmentsService.selectedYear.set('2022/2023');
     await createFixture(deps);
-    expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: '2024/2025' });
-    expect(deps.mockDepartmentsService.selectedYear()).toBe('2024/2025');
+    expect(slugParamsOf(deps)).toEqual({ slug: 'matematica_e_informatica', year: LATEST_YEAR });
+    expect(deps.mockDepartmentsService.selectedYear()).toBe(LATEST_YEAR);
   });
 
   it('[DEPARTMENT-ROUTE]: should restore cds, view and year from a deep link', async () => {
@@ -580,7 +583,7 @@ describe('DepartmentPageComponent route handling', () => {
     expect(deps.mockGraphService.selectedYear()).toBe('2024/2025');
     const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({
-      aa: '2024/2025',
+      aa: LATEST_YEAR,
       cds: String(exampleCDS.id),
       view: 'cds_year',
       year: '2024/2025',

@@ -1,0 +1,13 @@
+@if (foto() && !failed()) {
+  <img
+    class="docente-avatar"
+    [src]="foto()"
+    [alt]="'Foto di ' + nome()"
+    loading="lazy"
+    decoding="async"
+    referrerpolicy="no-referrer"
+    (error)="failed.set(true)"
+  />
+} @else {
+  <span class="docente-avatar docente-avatar-initials" aria-hidden="true">{{ initials() }}</span>
+}

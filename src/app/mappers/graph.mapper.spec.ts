@@ -141,7 +141,9 @@ describe('GraphMapper', () => {
   });
 
   describe('toAcademicYearGraph', () => {
-    type AnnotationOptions = { plugins?: { annotation?: { annotations?: Record<string, { xMin?: number }> } } };
+    type AnnotationOptions = {
+      plugins?: { annotation?: { annotations?: Record<string, { xMin?: number }> } };
+    };
     const makeTeaching = (overrides: Partial<Teaching> = {}): Teaching =>
       ({
         id: 1,
@@ -292,12 +294,7 @@ describe('GraphMapper', () => {
         .callbacks;
 
     it('[TO_ACADEMIC_YEAR_GRAPH]: tooltip title returns the row label', () => {
-      const graph = GraphMapper.toAcademicYearGraph(
-        [makeTeaching({ canale: 'A' })],
-        [1],
-        null,
-        0,
-      );
+      const graph = GraphMapper.toAcademicYearGraph([makeTeaching({ canale: 'A' })], [1], null, 0);
       expect(tooltipCallbacks(graph).title([{ dataIndex: 0 }])).toBe('Algebra (A)');
     });
 

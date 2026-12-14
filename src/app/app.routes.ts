@@ -4,6 +4,8 @@ import { InfoPageComponent } from './pages/info/info';
 import { HomePageComponent } from './pages/home/home';
 import { FormulaComponent } from './pages/formula/formula';
 import { Login } from './pages/login/login';
+import { DocentiPageComponent } from './pages/docenti/docenti';
+import { DocentePageComponent } from './pages/docente/docente';
 import { RECREATE_ON_URL_EDIT } from './url-driven-reuse.strategy';
 
 export const routes: Routes = [
@@ -16,5 +18,7 @@ export const routes: Routes = [
     component: DepartmentPageComponent,
     data: { [RECREATE_ON_URL_EDIT]: true },
   },
+  { path: 'docenti', component: DocentiPageComponent },
+  { path: 'docenti/:id', component: DocentePageComponent },
   { path: '**', redirectTo: '', pathMatch: 'full' },
 ];
