@@ -18,15 +18,15 @@ This is the frontend only. It is one piece of a three-repo system (sibling folde
 - `opis-manager-scraper` - PHP scraper that pulls the official UNICT OPIS site into the database
 - `OPIS-Manager` (this repo) - Angular client
 
-API base is configured in `src/environment.ts` (`api_url`, default `https://open-job-dmi.unictdev.org/opis-api/api`). v2 endpoints used: `/v2/dipartimento`, `/v2/dipartimento/with-id/{id}/cds`, `/v2/cds/with-id/{id}/insegnamenti`, `/v2/cds/coarse/{unict_id}/schedeopis`, `/v2/insegnamento/coarse/{code}/schedeopis`, `/v2/questions`.
+API base is configured in `src/environment.ts` (`api_url`, default `https://open-job-dmi.unictdev.org/opis-api/api`). v2 endpoints used: `/v2/dipartimento`, `/v2/dipartimento/with-id/{id}/cds`, `/v2/cds/with-id/{id}/insegnamenti`, `/v2/cds/coarse/{unict_id}/schedeopis`, `/v2/insegnamento/coarse/{code}/schedeopis`, `/v2/questions`, `/v2/docenti`, `/v2/docenti/{id}/insegnamenti`.
 
 ## Architecture
 
-Standalone-component app. Routes in `src/app/app.routes.ts`: `''` (home / departments), `formula`, `info`, `login`, `department/:depsName`. Providers (HttpClient, Router, charts) in `src/app/app.config.ts`.
+Standalone-component app. Routes in `src/app/app.routes.ts`: `''` (home / departments), `formula`, `info`, `login`, `department/:depsName`, `docenti` (searchable teacher list), `docenti/:id` (a teacher's courses by year). Providers (HttpClient, Router, charts) in `src/app/app.config.ts`.
 
-Smart page components live in `src/app/pages/` (home, department, formula, info, login); the `department` page holds the bulk of the data-loading and chart logic. Presentational pieces are split into `src/app/ui/sections/` (header-nav, footer, year-section, year-stats, cds-selected-section), `src/app/ui/cards/`, and `src/app/ui/shared/` (graph, loader, select, year-range, animated logo, icon).
+Smart page components live in `src/app/pages/` (home, department, formula, info, login, docenti, docente); the `department` page holds the bulk of the data-loading and chart logic. Presentational pieces are split into `src/app/ui/sections/` (header-nav, footer, year-section, year-stats, cds-selected-section), `src/app/ui/cards/`, and `src/app/ui/shared/` (graph, loader, select, year-range, animated logo, icon).
 
-Data access is in `src/app/services/` (departments, cds, teachings, questions, graph, auth, analytics, github, icon-registry). Scores: `graph` service computes V1/V2/V3 as weighted sums of questionnaire answer frequencies times per-question weights; question groups are defined in `src/app/enums/opis-group.enum.ts` and weights in `weights.enum.ts`. `src/app/mappers/graph.mapper.ts` reshapes API responses into per-year structures for the charts.
+Data access is in `src/app/services/` (departments, cds, teachings, docenti, questions, graph, auth, analytics, github, icon-registry). Teachers have no DB table: the backend groups the spellings of `insegnamento.docente` into one teacher id (e.g. `allegra-dario`); the tolerant name search (any word order, no spaces, one typo per word) runs client-side in `src/app/utils/docente-search.utils.ts`. Scores: `graph` service computes V1/V2/V3 as weighted sums of questionnaire answer frequencies times per-question weights; question groups are defined in `src/app/enums/opis-group.enum.ts` and weights in `weights.enum.ts`. `src/app/mappers/graph.mapper.ts` reshapes API responses into per-year structures for the charts.
 
 Domain models are in `src/app/interfaces/` (department, cds, teaching, opis-record/SchedaOpis, question). Static config/constants in `src/app/values/` (academic years, thresholds, department id maps, chart button config, disclaimers, contributors).
 

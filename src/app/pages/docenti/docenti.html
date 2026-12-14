@@ -1,0 +1,56 @@
+<section id="docenti-page" class="wrapper">
+  <header class="docenti-header">
+    <h2>Docenti</h2>
+    <p>Cerca un docente per nome e cognome, in qualsiasi ordine.</p>
+    <input
+      type="search"
+      class="docenti-search"
+      placeholder="Es. Allegra Dario"
+      aria-label="Cerca docente"
+      autocomplete="off"
+      [value]="query()"
+      (input)="onSearch($any($event.target).value)"
+    />
+  </header>
+
+  @if (docenti.isLoading()) {
+    <div class="docenti-state"><opis-loader /></div>
+  } @else if (docenti.error()) {
+    <p class="docenti-state">
+      Impossibile caricare l'elenco dei docenti.
+      <button type="button" class="docenti-more" (click)="docenti.reload()">Riprova</button>
+    </p>
+  } @else {
+    <p class="docenti-count">
+      @if (results().length === 1) {
+        1 docente
+      } @else {
+        {{ results().length }} docenti
+      }
+    </p>
+
+    <ul class="docenti-list">
+      @for (docente of visibleResults(); track docente.id) {
+        <li>
+          <a
+            class="docenti-item"
+            [routerLink]="['/docenti', docente.id]"
+            (click)="trackSelection(docente)"
+          >
+            <span class="docenti-item-name">{{ docente.nome }}</span>
+            <span class="docenti-item-info">
+              {{ yearRange(docente) }} · {{ docente.n_insegnamenti }}
+              {{ docente.n_insegnamenti === 1 ? 'insegnamento' : 'insegnamenti' }}
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li class="docenti-state">Nessun docente trovato.</li>
+      }
+    </ul>
+
+    @if (visibleResults().length < results().length) {
+      <button type="button" class="docenti-more" (click)="showMore()">Mostra altri</button>
+    }
+  }
+</section>

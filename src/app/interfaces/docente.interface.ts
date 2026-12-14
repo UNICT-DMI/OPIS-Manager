@@ -1,0 +1,32 @@
+import { Teaching } from './teaching.interface';
+
+export interface Docente {
+  id: string;
+  nome: string;
+  varianti: string[];
+  anni: string[];
+  n_insegnamenti: number;
+}
+
+export interface DocenteInsegnamento extends Omit<Teaching, 'schedeopis' | 'tipo' | 'assegn'> {
+  cds: {
+    id: number;
+    unict_id: number;
+    nome: string;
+    classe: string;
+    anno_accademico: string;
+  } | null;
+  dipartimento: {
+    id: number;
+    unict_id: number;
+    nome: string;
+    anno_accademico: string;
+  } | null;
+}
+
+export interface DocenteDetail {
+  id: string;
+  nome: string;
+  varianti: string[];
+  insegnamenti: DocenteInsegnamento[];
+}

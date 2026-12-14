@@ -1,0 +1,81 @@
+#docente-page {
+  padding: 2rem 0 4rem;
+}
+
+.docente-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-primary);
+  text-decoration: none;
+  margin-bottom: 1.5rem;
+
+  &:hover {
+    color: var(--color-primary-hover);
+  }
+}
+
+.docente-header {
+  margin-bottom: 2rem;
+
+  h2 {
+    font-weight: 500;
+    font-size: 1.8rem;
+  }
+}
+
+.docente-varianti {
+  margin-top: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.docente-year {
+  margin-bottom: 1.8rem;
+
+  h3 {
+    font-weight: 600;
+    color: var(--color-accent);
+    margin-bottom: 0.75rem;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+}
+
+.docente-teaching {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--color-secondary);
+  background-color: var(--sand-100);
+
+  &-name {
+    font-weight: 500;
+  }
+
+  &-extra {
+    font-weight: 400;
+    color: var(--color-text-muted);
+    margin-left: 0.3rem;
+  }
+
+  &-info {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.docente-state {
+  display: flex;
+  justify-content: center;
+  padding: 2rem 0;
+  color: var(--color-text-muted);
+}

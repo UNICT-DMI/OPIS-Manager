@@ -1,0 +1,50 @@
+<section id="docente-page" class="wrapper">
+  <a routerLink="/docenti" class="docente-back">
+    <opis-icon iconName="arrow_circle_left" />
+    <span>Tutti i docenti</span>
+  </a>
+
+  @if (docente.isLoading()) {
+    <div class="docente-state"><opis-loader /></div>
+  } @else if (docente.error()) {
+    <p class="docente-state">Docente non trovato.</p>
+  } @else if (docente.value(); as info) {
+    <header class="docente-header">
+      <h2>{{ info.nome }}</h2>
+      @if (otherSpellings().length) {
+        <p class="docente-varianti">Scritto anche come: {{ otherSpellings().join(', ') }}</p>
+      }
+    </header>
+
+    @for (group of byYear(); track group.anno) {
+      <section class="docente-year">
+        <h3>{{ group.anno }}</h3>
+        <ul>
+          @for (insegnamento of group.insegnamenti; track insegnamento.id) {
+            <li class="docente-teaching">
+              <span class="docente-teaching-name">
+                {{ insegnamento.nome }}
+                @if (insegnamento.nome_modulo) {
+                  <span class="docente-teaching-extra">({{ insegnamento.nome_modulo }})</span>
+                }
+                @if (insegnamento.canale && insegnamento.canale !== 'no') {
+                  <span class="docente-teaching-extra">canale {{ insegnamento.canale }}</span>
+                }
+              </span>
+              <span class="docente-teaching-info">
+                @if (insegnamento.cds) {
+                  ({{ insegnamento.cds.classe }}) {{ insegnamento.cds.nome }}
+                }
+                @if (insegnamento.dipartimento) {
+                  · {{ insegnamento.dipartimento.nome }}
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="docente-state">Nessun insegnamento trovato.</p>
+    }
+  }
+</section>

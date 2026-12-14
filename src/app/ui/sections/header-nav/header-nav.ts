@@ -20,6 +20,7 @@ export class HeaderNav {
   protected readonly isLogged = this._authService.isLogged;
 
   protected readonly NavItems: NavItem[] = [
+    { label: 'Docenti', route: '/docenti' },
     { label: 'Formula', route: '/formula' },
     { label: 'Info', route: '/info' },
   ];
