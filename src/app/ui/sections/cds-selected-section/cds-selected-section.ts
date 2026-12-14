@@ -18,6 +18,7 @@ import { YearRangeSelection } from '@interfaces/year-range.interface';
 import { YearStats } from '@sections/year-stats/year-stats';
 import { AnalyticsService } from '@services/analytics/analytics.service';
 import { CdsService } from '@services/cds/cds.service';
+import { DocentiService } from '@services/docenti/docenti.service';
 import { GraphService } from '@services/graph/graph.service';
 import { TeachingService } from '@services/teachings/teachings.service';
 import { Graph } from '@shared-ui/graph/graph';
@@ -50,6 +51,7 @@ export class CdsSelectedSection {
   private readonly _graphService = inject(GraphService);
   private readonly _teachingService = inject(TeachingService);
   private readonly _analytics = inject(AnalyticsService);
+  private readonly _docenti = inject(DocentiService);
 
   private readonly _searchInput$ = new Subject<string>();
   // Clearing the field skips the wait, so the full chart comes back at once.
@@ -127,6 +129,8 @@ export class CdsSelectedSection {
     this.infoCds,
     this.infoTeaching,
     this._graphService,
+    // Read only by the "Per anno" chart, so the teacher list loads only once it is shown.
+    () => this._docenti.docentiByVariant(),
   );
   protected readonly activeGraph = computed<GraphView | null>(() => {
     const graphKey = this._graphService.graphKeySelected();

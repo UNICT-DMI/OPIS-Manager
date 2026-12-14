@@ -1,11 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import {
+  computed,
   EnvironmentInjector,
   inject,
   Injectable,
   ResourceRef,
   runInInjectionContext,
   Signal,
+  untracked,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { env } from '@env';
@@ -51,6 +53,22 @@ export class DocentiService {
     );
     return this._docenti;
   }
+
+  /**
+   * Teachers by each raw spelling of their name in `insegnamento.docente`: an exact match
+   * gives the teacher page of a course. Reading it starts loading the list; it stays empty
+   * until the list loads, and when it fails.
+   */
+  readonly docentiByVariant = computed<ReadonlyMap<string, Docente>>(() => {
+    // untracked: the list resource must not be created inside this computed's reactive context
+    const docenti = untracked(() => this.getDocenti());
+    const byVariant = new Map<string, Docente>();
+    if (!docenti.hasValue()) return byVariant;
+    for (const docente of docenti.value() ?? []) {
+      for (const variant of docente.varianti) byVariant.set(variant, docente);
+    }
+    return byVariant;
+  });
 
   getDocente(id: Signal<string | null>): ResourceRef<DocenteDetail | null | undefined> {
     return rxResource({

@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { GraphMapper } from './graph.mapper';
 import { MeansPerYear } from '@c_types/means-graph.type';
+import { GraphView } from '@interfaces/graph-config.interface';
 import { SchedaOpis } from '@interfaces/opis-record.interface';
 import { Teaching } from '@interfaces/teaching.interface';
 import { ACADEMIC_YEARS, AcademicYear } from '@values/years';
+import { exampleDocenti } from '@mocks/docente-mock';
 import { exampleSchedaOpis } from '@mocks/scheda-mock';
 
 const YEAR_A = '2019/2020' as AcademicYear;
@@ -321,6 +323,92 @@ describe('GraphMapper', () => {
     it('[TO_ACADEMIC_YEAR_GRAPH]: tooltip label returns "" when meta is missing', () => {
       const graph = GraphMapper.toAcademicYearGraph([makeTeaching()], [1], null, 0);
       expect(tooltipCallbacks(graph).label({ dataIndex: 99, parsed: { x: 0 } })).toBe('');
+    });
+
+    describe('teacher under each course', () => {
+      const byVariant = new Map(exampleDocenti.flatMap((d) => d.varianti.map((v) => [v, d])));
+      type YTicks = { autoSkip: boolean; callback: (value: number, index: number) => string[] };
+      const yTicks = (graph: GraphView): YTicks =>
+        (graph.options?.scales?.['y'] as unknown as { ticks: YTicks }).ticks;
+
+      it('[TO_ACADEMIC_YEAR_GRAPH]: links a known spelling to the teacher page', () => {
+        const graph = GraphMapper.toAcademicYearGraph(
+          [makeTeaching({ docente: 'DARIO ALLEGRA' })],
+          [1],
+          null,
+          0,
+          null,
+          byVariant,
+        );
+        expect(graph.subLabels).toEqual([
+          {
+            text: 'Allegra Dario',
+            route: ['/docenti', 'allegra-dario'],
+            ariaLabel: 'Allegra Dario, docente di Algebra',
+          },
+        ]);
+      });
+
+      it('[TO_ACADEMIC_YEAR_GRAPH]: shows an unknown spelling without a link', () => {
+        const graph = GraphMapper.toAcademicYearGraph(
+          [makeTeaching({ docente: 'ROSSI MARIO' })],
+          [1],
+          null,
+          0,
+          null,
+          byVariant,
+        );
+        expect(graph.subLabels).toEqual([{ text: 'ROSSI MARIO', route: null }]);
+      });
+
+      it('[TO_ACADEMIC_YEAR_GRAPH]: rows without a teacher get no sub-label', () => {
+        const graph = GraphMapper.toAcademicYearGraph(
+          [
+            makeTeaching({ docente: 'ALLEGRA DARIO' }),
+            makeTeaching({ docente: null as unknown as string }),
+          ],
+          [1, 2],
+          null,
+          0,
+          null,
+          byVariant,
+        );
+        expect(graph.subLabels?.[1]).toBeNull();
+      });
+
+      it('[TO_ACADEMIC_YEAR_GRAPH]: leaves a second tick line and taller rows for the teacher', () => {
+        const graph = GraphMapper.toAcademicYearGraph(
+          [makeTeaching({ canale: 'A' }), makeTeaching({ nome: 'Fisica' })],
+          [1, 2],
+          null,
+          0,
+          null,
+          new Map(),
+        );
+        expect(graph.heightPx).toBe(80 + 2 * 40);
+        expect(yTicks(graph).autoSkip).toBe(false);
+        expect(yTicks(graph).callback(1, 1)).toEqual(['Fisica', '']);
+      });
+
+      it('[TO_ACADEMIC_YEAR_GRAPH]: no teacher lines without a teacher lookup', () => {
+        const graph = GraphMapper.toAcademicYearGraph([makeTeaching()], [1]);
+        expect(graph.subLabels).toBeUndefined();
+        expect(graph.heightPx).toBe(80 + 32);
+      });
+
+      it('[TO_ACADEMIC_YEAR_GRAPH]: a year without teachers keeps the plain chart', () => {
+        const graph = GraphMapper.toAcademicYearGraph(
+          [makeTeaching({ docente: null as unknown as string })],
+          [1],
+          null,
+          0,
+          null,
+          byVariant,
+        );
+        expect(graph.subLabels).toBeUndefined();
+        expect(graph.heightPx).toBe(80 + 32);
+        expect(graph.options?.scales?.['y']).not.toHaveProperty('ticks');
+      });
     });
   });
 });

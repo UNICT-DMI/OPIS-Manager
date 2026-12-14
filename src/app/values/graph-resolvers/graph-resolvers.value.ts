@@ -1,5 +1,6 @@
 import { Signal } from '@angular/core';
 import { GraphSelectionType } from '@enums/chart-typology.enum';
+import { Docente } from '@interfaces/docente.interface';
 import { GraphView, SelectOption } from '@interfaces/graph-config.interface';
 import { GraphMapper } from '@mappers/graph.mapper';
 import { CdsService } from '@services/cds/cds.service';
@@ -12,6 +13,7 @@ export function GraphResolvers(
   infoCds: CdsService['getInfoCds'],
   infoTeaching: ReturnType<TeachingService['getTeachingGraph']>,
   graphService?: GraphService,
+  docentiByVariant?: () => ReadonlyMap<string, Docente>,
 ): Record<GraphSelectionType, () => GraphView | null> {
   return {
     cds_general: (): GraphView | null => {
@@ -55,7 +57,14 @@ export function GraphResolvers(
       const values = valuesPerV[vIndex] ?? [];
       const cdsMean = data.courses[year]?.[0]?.[vIndex] ?? null;
 
-      return GraphMapper.toAcademicYearGraph(teachings, values, cdsMean, vIndex, schedeDomain);
+      return GraphMapper.toAcademicYearGraph(
+        teachings,
+        values,
+        cdsMean,
+        vIndex,
+        schedeDomain,
+        docentiByVariant?.() ?? null,
+      );
     },
     cds_boxplot: (): GraphView | null => {
       const data = infoCds.value();
