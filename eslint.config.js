@@ -1,7 +1,7 @@
 const tseslint = require("typescript-eslint");
 const angular = require("angular-eslint");
 const js = require("@eslint/js");
-const importPlugin = require("eslint-plugin-import");
+const importPlugin = require("eslint-plugin-import-x");
 
 module.exports = tseslint.config(
   {
