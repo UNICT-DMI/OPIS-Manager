@@ -7,8 +7,7 @@
   width: var(--avatar-size);
   height: var(--avatar-size);
   border-radius: 50%;
-  object-fit: cover;
-  object-position: center top;
+  object-fit: contain;
   background: var(--gray-200, #e5e5e5);
 }
 
