@@ -9,8 +9,10 @@ import { DepartmentsService } from './departments.service';
 import { env } from '@env';
 import { UNICT_ID_DEPARTMENT_MAP } from '@values/deps-id-unict';
 import { DEPARTMENT_ICONS } from '@values/icons-deps';
+import { ACADEMIC_YEARS } from '@values/years';
 
 const BASE_URL = env.api_url + '/v2/dipartimento';
+const LATEST_YEAR = ACADEMIC_YEARS[ACADEMIC_YEARS.length - 1];
 
 const tick = async (times = 2): Promise<void> => {
   for (let i = 0; i < times; i++) {
@@ -38,7 +40,7 @@ describe('DepartmentsService', () => {
   describe('signals', () => {
     it.each([
       ['logoAlreadyAnimated', false],
-      ['selectedYear', '2024/2025'],
+      ['selectedYear', LATEST_YEAR],
     ])('[SIGNAL]: %s has correct initial value', (key, expected) => {
       const signalFn = service[key as keyof DepartmentsService] as () => unknown;
       expect(signalFn()).toBe(expected);
@@ -50,7 +52,7 @@ describe('DepartmentsService', () => {
       const resource = TestBed.runInInjectionContext(() => service.getDepartmentByYear());
       await tick();
 
-      httpMock.expectOne(`${BASE_URL}?anno_accademico=2024/2025`).flush([exampleDepartment]);
+      httpMock.expectOne(`${BASE_URL}?anno_accademico=${LATEST_YEAR}`).flush([exampleDepartment]);
 
       await vi.waitFor(async () => {
         TestBed.tick();
@@ -65,7 +67,7 @@ describe('DepartmentsService', () => {
       await tick();
 
       httpMock
-        .expectOne(`${BASE_URL}?anno_accademico=2024/2025`)
+        .expectOne(`${BASE_URL}?anno_accademico=${LATEST_YEAR}`)
         .flush([{ ...exampleDepartment, unict_id: 999 }]);
 
       await vi.waitFor(async () => {
@@ -79,7 +81,7 @@ describe('DepartmentsService', () => {
       const resource = TestBed.runInInjectionContext(() => service.getDepartmentByYear());
       await tick();
 
-      httpMock.expectOne(`${BASE_URL}?anno_accademico=2024/2025`).flush([]);
+      httpMock.expectOne(`${BASE_URL}?anno_accademico=${LATEST_YEAR}`).flush([]);
       await tick();
 
       service.selectedYear.set('2019/2020');
@@ -117,11 +119,11 @@ describe('DepartmentsService', () => {
 
     it('[GET_DEPARTMENT_BY_SLUG]: Returns null when no department matches', async () => {
       const resource = TestBed.runInInjectionContext(() =>
-        service.getDepartmentBySlug(() => ({ slug: 'unknown', year: '2024/2025' })),
+        service.getDepartmentBySlug(() => ({ slug: 'unknown', year: LATEST_YEAR })),
       );
       await tick();
 
-      httpMock.expectOne(`${BASE_URL}?anno_accademico=2024/2025`).flush([exampleDepartment]);
+      httpMock.expectOne(`${BASE_URL}?anno_accademico=${LATEST_YEAR}`).flush([exampleDepartment]);
 
       await vi.waitFor(async () => {
         TestBed.tick();

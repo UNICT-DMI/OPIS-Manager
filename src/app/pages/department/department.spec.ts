@@ -571,7 +571,7 @@ describe('DepartmentPageComponent route handling', () => {
 
   it('[DEPARTMENT-ROUTE]: should restore cds, view and year from a deep link', async () => {
     const deps = buildSetup(
-      { cds: String(exampleCDS.id), view: 'cds_year', year: '2024/2025' },
+      { cds: String(exampleCDS.id), view: 'cds_year', year: LATEST_YEAR },
       [exampleCDS],
     );
     const fixture = await createFixture(deps);
@@ -580,13 +580,13 @@ describe('DepartmentPageComponent route handling', () => {
 
     expect(deps.mockCdsService.cdsSelected().id).toBe(exampleCDS.id);
     expect(deps.mockGraphService.graphKeySelected()).toBe('cds_year');
-    expect(deps.mockGraphService.selectedYear()).toBe('2024/2025');
+    expect(deps.mockGraphService.selectedYear()).toBe(LATEST_YEAR);
     const lastCall = deps.mockRouter.navigate.mock.calls.at(-1) as [unknown, { queryParams: Record<string, unknown> }] | undefined;
     expect(lastCall?.[1]?.queryParams).toMatchObject({
       aa: LATEST_YEAR,
       cds: String(exampleCDS.id),
       view: 'cds_year',
-      year: '2024/2025',
+      year: LATEST_YEAR,
     });
   });
 
