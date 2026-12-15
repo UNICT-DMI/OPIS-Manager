@@ -1,7 +1,7 @@
 const tseslint = require("typescript-eslint");
 const angular = require("angular-eslint");
 const js = require("@eslint/js");
-const importPlugin = require("eslint-plugin-import");
+const importPlugin = require("eslint-plugin-import-x");
 
 module.exports = tseslint.config(
   {
@@ -18,6 +18,12 @@ module.exports = tseslint.config(
       parserOptions: {
         project: ["tsconfig.app.json", "tsconfig.spec.json"],
       },
+    },
+    settings: {
+      // no "require" condition: import-x skips the CommonJS build of packages like rxjs
+      "import-x/resolver-next": [
+        importPlugin.createNodeResolver({ conditionNames: ["import", "es2015", "default"] }),
+      ],
     },
     processor: angular.processInlineTemplates,
     rules: {
