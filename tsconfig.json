@@ -29,7 +29,10 @@
     "strictPropertyInitialization": false,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+    /* Read by eslint-plugin-import-x: with the true that "preserve" implies, import/default
+       accepts default imports that do not exist. TypeScript 6 deprecates setting it to false. */
+    "esModuleInterop": false
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

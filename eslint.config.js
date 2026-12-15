@@ -19,6 +19,12 @@ module.exports = tseslint.config(
         project: ["tsconfig.app.json", "tsconfig.spec.json"],
       },
     },
+    settings: {
+      // no "require" condition: import-x skips the CommonJS build of packages like rxjs
+      "import-x/resolver-next": [
+        importPlugin.createNodeResolver({ conditionNames: ["import", "es2015", "default"] }),
+      ],
+    },
     processor: angular.processInlineTemplates,
     rules: {
       "@angular-eslint/directive-selector": [
